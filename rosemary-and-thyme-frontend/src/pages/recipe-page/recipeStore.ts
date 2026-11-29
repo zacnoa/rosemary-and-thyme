@@ -22,7 +22,7 @@ export interface RecipeDTO {
   instructionsOrder: Array<string>,
   heroImagesOrder: Array<string>,
 
-  isPrivate: Boolean,
+  isPrivate: boolean,
   version: number
 }
 

@@ -24,11 +24,9 @@ export default function RecipeProvider(props: ParentProps<{ id: string }>) {
 
   return (
     <>
-      <Loading on={recipe()} fallback={<p>Loading...</p>}>
-        <RecipeContext value={createRecipeStore(recipe())}>
-          {props.children}
-        </RecipeContext>
-      </Loading>
+      <RecipeContext value={createRecipeStore(recipe())}>
+        {props.children}
+      </RecipeContext>
     </>
   )
 
