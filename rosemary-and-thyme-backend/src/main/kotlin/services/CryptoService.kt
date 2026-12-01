@@ -10,9 +10,7 @@ import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.interfaces.RSAPrivateKey
-import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
-import java.security.spec.X509EncodedKeySpec
 import java.util.HexFormat
 import java.util.UUID
 import kotlin.io.encoding.Base64
@@ -137,22 +135,18 @@ object CryptoService {
 
 
     /**
-     * Initializes JWT signing from Base64-encoded RSA keys.
-     * The private key must use PKCS#8 encoding and the public key X.509 encoding.
+     * Initializes JWT signing from a Base64-encoded PKCS#8 RSA private key.
      *
-     * @param publicKey Base64-encoded X.509 RSA public key
      * @param privateKey Base64-encoded PKCS#8 RSA private key
      * @throws IllegalStateException if JWT signing has already been initialized
      */
-    fun initializeJwtAlgorithm(publicKey: String, privateKey: String) {
+    fun initializeJwtAlgorithm(privateKey: String) {
         check(jwtAlgorithmNullable == null) { "JWT signing has already been initialized" }
         val decoder = Base64
         val keyFactory = KeyFactory.getInstance("RSA")
 
-        val privateKey = keyFactory.generatePrivate(PKCS8EncodedKeySpec(decoder.decode(privateKey))) as RSAPrivateKey
+        val signingKey = keyFactory.generatePrivate(PKCS8EncodedKeySpec(decoder.decode(privateKey))) as RSAPrivateKey
 
-        val publicKey = keyFactory.generatePublic(X509EncodedKeySpec(decoder.decode(publicKey))) as RSAPublicKey
-
-        jwtAlgorithmNullable = Algorithm.RSA256(publicKey, privateKey)
+        jwtAlgorithmNullable = Algorithm.RSA256(null, signingKey)
     }
 }

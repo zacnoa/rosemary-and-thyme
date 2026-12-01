@@ -1,0 +1,75 @@
+-- Local development only. Both accounts use the password SeedRecipe!2026.
+BEGIN;
+
+INSERT INTO app_auth.users (id, password, username, username_normalized, email, email_verified)
+VALUES
+    ('10000000-0000-4000-8000-000000000001',
+     '$argon2id$v=19$m=19456,t=2,p=1$dLHQkYCQhfuLe9/2X8yvtg$hFn9a1PqY8G5IgUoaDG9w57yqbNP7ktvkLH/MpJAotk',
+     'Seed Ana', 'seed ana', 'seed-ana@example.com', true),
+    ('10000000-0000-4000-8000-000000000002',
+     '$argon2id$v=19$m=19456,t=2,p=1$xqnrF/uZS3aO/3GkqRTPCg$Qmbae0+H1sRB/RDMqKmMu995iHkuKG/6tSSlwRIG+ZE',
+     'Seed Marko', 'seed marko', 'seed-marko@example.com', true)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.recipes (
+    id, user_id, user_name, title, description, difficulty, portions,
+    cook_time, times_made, is_private, is_draft, content
+)
+VALUES
+    ('20000000-0000-4000-8000-000000000001',
+     '10000000-0000-4000-8000-000000000001', 'Seed Ana',
+     'Tomato and basil pasta', 'A quick pasta with cherry tomatoes and fresh basil.',
+     1, 2, '25m', 3, false, false,
+     '{
+        "imageIds": [],
+        "ingredients": {
+            "30000000-0000-4000-8000-000000000001": {
+                "id": "30000000-0000-4000-8000-000000000001", "name": "Pasta (g)", "amount": 200
+            },
+            "30000000-0000-4000-8000-000000000002": {
+                "id": "30000000-0000-4000-8000-000000000002", "name": "Cherry tomatoes (g)", "amount": 250
+            },
+            "30000000-0000-4000-8000-000000000003": {
+                "id": "30000000-0000-4000-8000-000000000003", "name": "Fresh basil leaves", "amount": 8
+            }
+        },
+        "instructions": {
+            "40000000-0000-4000-8000-000000000001": {
+                "id": "40000000-0000-4000-8000-000000000001",
+                "text": "Cook the pasta in salted water until al dente.", "images": []
+            },
+            "40000000-0000-4000-8000-000000000002": {
+                "id": "40000000-0000-4000-8000-000000000002",
+                "text": "Soften the tomatoes in olive oil, then toss with the pasta and basil.", "images": []
+            }
+        },
+        "ingredientsOrder": [
+            "30000000-0000-4000-8000-000000000001",
+            "30000000-0000-4000-8000-000000000002",
+            "30000000-0000-4000-8000-000000000003"
+        ],
+        "instructionsOrder": [
+            "40000000-0000-4000-8000-000000000001",
+            "40000000-0000-4000-8000-000000000002"
+        ],
+        "heroImagesOrder": []
+     }'::jsonb),
+    ('20000000-0000-4000-8000-000000000002',
+     '10000000-0000-4000-8000-000000000002', 'Seed Marko',
+     'Lemon and rosemary potatoes', 'Roasted potatoes with lemon zest and rosemary.',
+     2, 4, '45m', 1, false, false, DEFAULT),
+    ('20000000-0000-4000-8000-000000000003',
+     '10000000-0000-4000-8000-000000000001', 'Seed Ana',
+     'Private tomato soup', 'A private recipe for testing owner access.',
+     2, 4, '35m', 0, true, false, DEFAULT),
+    ('20000000-0000-4000-8000-000000000004',
+     '10000000-0000-4000-8000-000000000001', 'Seed Ana',
+     'Tomato focaccia draft', 'An unfinished recipe for testing drafts.',
+     2, 6, '1h', 0, false, true, DEFAULT)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.recipe_likes (recipe_id, user_id)
+VALUES ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')
+ON CONFLICT (recipe_id, user_id) DO NOTHING;
+
+COMMIT;

@@ -22,7 +22,6 @@ fun Application.configureService() {
         frontendUrl = environment.config.config("frontend").property("url").getString()
     )
     CryptoService.initializeJwtAlgorithm(
-        publicKey = environment.config.config("jwt").property("publicKey").getString(),
         privateKey = environment.config.config("jwt").property("privateKey").getString()
     )
 }

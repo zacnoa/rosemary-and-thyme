@@ -13,8 +13,39 @@ application {
     mainClass = "io.ktor.server.netty.EngineMain"
 }
 
+val localEnvFile = layout.projectDirectory.file(".env").asFile
+
+tasks.named<JavaExec>("run") {
+    doFirst {
+        if (localEnvFile.isFile) {
+            localEnvFile.useLines { lines ->
+                lines.forEachIndexed { index, rawLine ->
+                    val line = rawLine.trim()
+                    if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
+
+                    val separator = line.indexOf('=')
+                    val key = line.substringBefore('=').trim()
+                    require(separator > 0 && key.matches(Regex("[A-Za-z_][A-Za-z0-9_]*"))) {
+                        "Invalid environment assignment in .env at line ${index + 1}"
+                    }
+
+                    val value = line.substring(separator + 1).trim()
+                    if (key !in environment) {
+                        environment(key, value.removeSurrounding("\"").removeSurrounding("'"))
+                    }
+                }
+            }
+        }
+    }
+}
+
+val jooqSources = layout.buildDirectory.dir("generated-src/jooq/main")
+
 kotlin {
     jvmToolchain(21)
+    sourceSets.named("main") {
+        kotlin.srcDir(jooqSources)
+    }
 }
 dependencies {
     implementation(ktorLibs.server.config.yaml)
@@ -26,11 +57,13 @@ dependencies {
     implementation(ktorLibs.server.sessions)
     implementation(ktorLibs.server.statusPages)
     implementation(ktorLibs.server.auth.oidc)
+    runtimeOnly(ktorLibs.client.java)
 
     implementation(ktorLibs.server.contentNegotiation)
     implementation(ktorLibs.serialization.kotlinx.json)
 
     implementation(libs.spring.security.crypto)
+    runtimeOnly(libs.spring.core)
     implementation(libs.password4j)
     implementation(libs.jooq)
     implementation(libs.jooq.kotlin)
@@ -89,11 +122,7 @@ jooq {
             target {
                 packageName = "rosemary_and_thyme.jooq"
 
-                directory = layout.buildDirectory
-                    .dir("generated-src/jooq/main")
-                    .get()
-                    .asFile
-                    .path
+                directory = jooqSources.get().asFile.path
             }
         }
     }
