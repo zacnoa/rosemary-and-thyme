@@ -11,10 +11,11 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
-	"r2_buckets":[
+	"r2_buckets": [
 		{
-			"binding":"MY_BUCKET",
-			"bucket_name":"rosemary-and-thyme-bucket"
+			"binding": "MY_BUCKET",
+			"bucket_name": "rosemary-and-thyme-bucket",
+			"remote": true
 		}
 	],
 	/**
@@ -34,9 +35,9 @@
 	 * Note: Use secrets to store sensitive data.
 	 * https://developers.cloudflare.com/workers/configuration/secrets/
 	 */
-	"vars": {  
+	"vars": {
 		"JWT_ISSUER": "rosemary_and_thyme",
-		"JWT_PUBLIC_KEY":"set during deploy"
+		"JWT_PUBLIC_KEY": "set during deploy"
 	}
 	/**
 	 * Static Assets

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { importSPKI, JWTPayload, jwtVerify } from "jose";
 
-const public_key = await importSPKI(env.JWT_PUBLIC_KEY, "");
+const public_key = await importSPKI(env.JWT_PUBLIC_KEY, "RS256");
 
 export async function verifyMediaToken(jwt: string): Promise<JWTPayload> {
   const requiredClaims = ["exp", "userId", "recipeId"];
