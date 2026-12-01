@@ -11,11 +11,6 @@ import * as v from 'valibot';
 // VITE_ prefix and come through `virtual:solid-env/client` as validated values
 // baked into the bundle. Generated types land in solid-env.d.ts.
 export default {
-  server: {
-    // Comma-separated, newest first — see src/server/session.ts for the
-    // rotation story. Generate one: `openssl rand -base64 32`.
-    SESSION_SECRET: v.pipe(v.string(), v.minLength(32)),
-  },
   client: {
     VITE_APP_NAME: v.optional(v.pipe(v.string(), v.minLength(1)), 'rosemary_and_thyme'),
   },

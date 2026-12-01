@@ -4,7 +4,6 @@
 
 - **Data loading through server functions** — `'use server'` functions the UI calls like local async functions (`src/lib/users.ts`).
 - **A single-flight mutation** — a `<form>` posting to a `formAction()` server function; the response carries the refreshed page data, so the UI updates in one round trip. Works before hydration too.
-- **Session cookie auth** — a signed cookie read and written by plain server functions (`src/server/session.ts`); sign in on the home page, and the rename mutation is authorized against it server-side.
 - **An API route** — uppercase method exports under `src/routes/api` answer HTTP requests (try `GET /api/users`).
 
 **Deployment contract:** there is a server. `vite build` emits static client assets to `dist/client`, a request handler to `dist/server/server.js`, and, via `start: { nodeServer: true }`, a ready-to-run Node server at `dist/server/node.js` that `npm start` runs. Streaming SSR is the default posture; set `ssr: false` in `vite.config.ts` for a static shell + API server: pages render on the client while server functions, sessions, and API routes keep working. Same template, one boolean.
@@ -25,22 +24,13 @@ Two things make a route single-flight-complete, and both are already good practi
 
 ## Sessions
 
-`src/server/session.ts` composes sessions from [`@remix-run/cookie`](https://www.npmjs.com/package/@remix-run/cookie) (signed HMAC-SHA256 on pure WebCrypto, secret rotation built in) over the request event: `getSession` parses and verifies the incoming request's cookie, `setSession`/`clearSession` append `Set-Cookie` to the outgoing response — from any server function, thrown redirects included. There is no Solid session API on purpose: cookies are a web standard, so sessions compose from a standard cookie library instead of a framework opinion.
-
-Semantics worth knowing (all covered by `src/server/session.test.ts`):
-
-- **Signed, not encrypted** — the payload is tamper-proof but client-readable; never put secrets in it, and keep it small (cookies cap at ~4KB).
-- **Expiry is enforced server-side** via an `exp` claim in the payload; the cookie's `Max-Age` is browser hygiene a client is free to ignore.
-- **Rotation**: `SESSION_SECRET` is comma-separated, newest first — the first entry signs, every entry verifies. Deploy `"new,old"`, drop `old` after a week.
-- `getSession()` returns `null` uniformly for absent, tampered, rotated-out, and expired cookies — and it reads the _request's_ cookie, so a `setSession` in the same request does not read back.
-
-The demo wires it as auth: `login`/`logout` form actions write the cookie, `getCurrentUser` reads it, and `renameUser` checks it server-side — the UI hiding the form when signed out is cosmetic; the check in the server function is the real gate.
+The Kotlin API manages sessions. Solid API routes forward the incoming session cookie to Kotlin.
 
 ## Typed environment variables
 
 `env.ts` at the project root declares every variable as a [Standard Schema](https://standardschema.dev) validator (valibot here; zod or arktype work identically — nothing is imported from the plugin). The plugin probes it automatically and serves two fully typed virtual modules; generated types land in `solid-env.d.ts`.
 
-- **`virtual:solid-env/server`**: every var, **read from `process.env` when the server boots** and validated then: secrets rotate without a rebuild, platform-injected vars work, and no secret value exists in any build artifact. A misconfigured server fails at boot with a per-key report (delete `SESSION_SECRET` from `.env` and run `npm start` to see it). Importing this module from client code fails the build, naming the importer.
+- **`virtual:solid-env/server`**: every var, **read from `process.env` when the server boots** and validated then: secrets rotate without a rebuild, platform-injected vars work, and no secret value exists in any build artifact. A misconfigured server fails at boot with a per-key report. Importing this module from client code fails the build, naming the importer.
 - **`virtual:solid-env/client`**: the `VITE_`-prefixed vars, validated and **baked into the bundle** at build time (defaults applied, zero schema-library bytes shipped). The prefix is the line: client values are public, server values never leave the server.
 
 The plugin folds `.env` files into `process.env` for dev, build, and preview — no `loadEnv` boilerplate. Copy `.env.example` to `.env` to get started (`.env` is git-ignored); `npm start` picks it up via `--env-file-if-exists`, and deploy platforms provide the real environment.
@@ -73,7 +63,7 @@ This is the reason you see a `pnpm-lock.yaml`. That being said, any package mana
 
 ```bash
 $ npm install # or pnpm install or yarn install
-$ cp .env.example .env # then fill in SESSION_SECRET
+$ export API_URL=http://localhost:8080
 ```
 
 ### Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
@@ -119,12 +109,12 @@ The default `{ fetch(request) }` export follows the Fetchable convention used by
 `dist/server/node.js` is the Node version of the same contract, emitted by the build. The platform recipes below own the server environment themselves, so they drop `start.node` from the `solid()` call. Any target needs exactly three things:
 
 1. **Serve `dist/client` statically**, and route everything else — pages, `/_server`, API routes — to `handleRequest`.
-2. **Provide the server env vars** (`SESSION_SECRET` here) in the process environment: the server bundle reads and validates them **at boot**, not at build time, so they come from the platform's env/secret settings — never from a build artifact. Client `VITE_` vars are the opposite: baked in at `vite build`, so set those on the build machine/CI.
+2. **Provide the server env vars** (including `API_URL`) in the process environment. Client `VITE_` vars are the opposite: baked in at `vite build`, so set those on the build machine/CI.
 3. **Resolve the bundle's dependencies**: `dist/server` imports its npm deps (`solid-js`, `@solidjs/web`, `valibot`, ...) as bare specifiers rather than inlining them, so whatever runs or re-bundles it needs `node_modules` present — true in every recipe below. The bundle itself is pure web-standard code (no `node:` imports, no top-level `await`).
 
 ### Node
 
-The default, nothing to add. `start: { nodeServer: true }` in `vite.config.ts` makes the build emit `dist/server/node.js`: it serves `dist/client` statically (hashed assets under `assets/` as `Cache-Control: public, max-age=31536000, immutable`, everything else `must-revalidate`) and hands every other request to `handleRequest`. `npm run build`, then `npm start` runs it (loading `.env` if present; real deployments set the environment instead). Any node host (a VPS, Fly.io, Railway, ...) that runs `node dist/server/node.js` with `PORT` (and optionally `HOST`) and `SESSION_SECRET` set is done. The entry speaks plain HTTP: terminate TLS and compress at the reverse proxy or CDN in front of it.
+The default, nothing to add. `start: { nodeServer: true }` in `vite.config.ts` makes the build emit `dist/server/node.js`: it serves `dist/client` statically (hashed assets under `assets/` as `Cache-Control: public, max-age=31536000, immutable`, everything else `must-revalidate`) and hands every other request to `handleRequest`. `npm run build`, then `npm start` runs it (loading `.env` if present; real deployments set the environment instead). Any node host (a VPS, Fly.io, Railway, ...) that runs `node dist/server/node.js` with `PORT` (and optionally `HOST`) and `API_URL` set is done. The entry speaks plain HTTP: terminate TLS and compress at the reverse proxy or CDN in front of it.
 
 The file also exports `listener` (the `(req, res)` function), `createListener({ static?, event? })`, and `serve({ port, host, static, event })`, so it composes with an existing server — e.g. `app.use(listener)` in Express, or `createListener({ static: false })` behind Express's own static handling.
 
@@ -192,13 +182,11 @@ The Cloudflare plugin adopts the `ssr` environment and resolves its virtual Fetc
 
 ```bash
 $ npm run build
-$ echo "SESSION_SECRET=..." > .dev.vars    # local dev secrets
 $ npx wrangler dev                          # local workerd — no account needed
-$ npx wrangler secret put SESSION_SECRET    # production secret
 $ npx wrangler deploy
 ```
 
-Streaming SSR, server functions, and the session cookie (pure WebCrypto) all work in workerd unchanged. Remember the flip side of baked client env: `VITE_` vars are fixed at `vite build`, not by worker vars.
+Streaming SSR and server functions work in workerd. Remember the flip side of baked client env: `VITE_` vars are fixed at `vite build`, not by worker vars.
 
 ### Netlify
 
@@ -231,6 +219,6 @@ command = "npm run build"
 publish = "dist/client"
 ```
 
-The plugin generates the catch-all function, gives static files precedence, preserves streaming, and emulates Netlify platform features during `vite dev`. Set `SESSION_SECRET` in the site's environment settings. No handwritten Netlify Function or Netlify CLI is required.
+The plugin generates the catch-all function, gives static files precedence, preserves streaming, and emulates Netlify platform features during `vite dev`. Set `API_URL` in the site's environment settings. No handwritten Netlify Function or Netlify CLI is required.
 
 ## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
