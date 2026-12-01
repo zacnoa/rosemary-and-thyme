@@ -50,6 +50,39 @@ Go to rosemary-and-thyme-backend for the backend code.
 
 Go to recipe-vision for the code concerning image to recipe conversion.
 
+## Local development
+
+Install Docker with Compose, JDK 21, Node.js, pnpm, and OpenSSL. From the repository root:
+
+```bash
+pnpm --dir rosemary-and-thyme-frontend install --frozen-lockfile
+pnpm --dir cloudfare-worker install --frozen-lockfile
+cp .env.example .env
+```
+
+Fill in the development credentials in `.env` using Bash assignment syntax.
+Then run `./dev up`. The app runs at `http://localhost:3000`, the Kotlin API at
+`http://localhost:8080`, the Worker at `http://localhost:8787`, and pgAdmin at
+`http://localhost:5050`.
+
+Press Ctrl+C to stop the app, API, and Worker. Run `./dev down` to stop
+PostgreSQL and pgAdmin. PostgreSQL keeps its development data in memory and
+discards it when the container stops. Each start loads the schema and sample
+data again. To reset a running database, restart the PostgreSQL container:
+
+```bash
+docker compose -f rosemary-and-thyme-backend/docker/docker-compose.yaml restart postgres
+```
+
+The sample accounts are `seed-ana@example.com` and `seed-marko@example.com`.
+Both use the password `SeedRecipe!2026`. The seed includes public and private
+recipes, a draft, and a like.
+
+Wrangler uses a local R2 bucket. Add image fixtures with
+`wrangler r2 object put --local` from the Worker project to test image reads.
+The Kotlin API still presigns uploads to Cloudflare R2, so those uploads
+will not appear in the local bucket.
+
 ## What's Next
 
 * [x] **Recipe extraction from images** — Use an LLM to extract recipes from images and semantically format them into the structure expected by Rosemary & Thyme.
