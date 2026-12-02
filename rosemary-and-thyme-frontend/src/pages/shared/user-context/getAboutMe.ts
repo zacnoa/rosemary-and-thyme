@@ -1,6 +1,6 @@
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
-import { HttpError } from "../error-page/routeError";
+import { createHttpError } from "../error-page/createHttpError";
 
 
 export interface User {
@@ -38,7 +38,7 @@ async function requestAboutMe(): Promise<UserResult> {
  * Loads the current user.
  *
  * @returns The user, or null when the session is missing or invalid.
- * @throws {@link HttpError} When the server reports an HTTP failure other than 401.
+ * @throws An error with the HTTP status for a failure other than 401.
  */
 export async function getAboutMe(): Promise<User | null> {
   const result = await requestAboutMe()
@@ -47,7 +47,7 @@ export async function getAboutMe(): Promise<User | null> {
     return null
   }
   else if(!result.ok){
-    throw new HttpError(result.status)
+    throw createHttpError(result.status)
   }
   return result.user
 }

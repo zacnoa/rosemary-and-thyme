@@ -1,6 +1,6 @@
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
-import { HttpError } from "../shared/error-page/routeError"
+import { createHttpError } from "../shared/error-page/createHttpError"
 import type { RecipeDTO } from "./recipeStore"
 
 type RecipeResponse = Omit<RecipeDTO, "images"> & {
@@ -42,15 +42,14 @@ async function requestRecipe(id: string): Promise<RecipeResult> {
  * Loads a recipe for the viewer or editor.
  *
  * @param id - Recipe identifier.
- * @returns The normalized recipe, or null when it is not found.
- * @throws {@link HttpError} When the server reports an HTTP failure other than 404.
+ * @returns The normalized recipe.
+ * @throws An error with the HTTP status when the server reports a failure.
  */
-export async function getRecipe(id: string): Promise<RecipeDTO | null> {
+export async function getRecipe(id: string): Promise<RecipeDTO> {
   const result = await requestRecipe(id)
 
   if (!result.ok) {
-    if (result.status === 404) return null
-    throw new HttpError(result.status)
+    throw createHttpError(result.status)
   }
 
   const recipe = result.recipe

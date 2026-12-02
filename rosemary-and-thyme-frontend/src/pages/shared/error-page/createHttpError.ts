@@ -1,0 +1,13 @@
+/**
+ * Creates an error with an enumerable HTTP status for SSR hydration.
+ *
+ * @param status - HTTP response status.
+ * @returns The error carrying the response status.
+ */
+export function createHttpError(status: number): Error {
+  const error: Error & { status?: number } = new Error(
+    `Request failed with HTTP ${status}`,
+  )
+  error.status = status
+  return error
+}

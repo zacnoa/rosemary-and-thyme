@@ -2,45 +2,39 @@ import { createMemo, Match, Switch } from "solid-js"
 import ErrorPage from "./errorPage"
 import { paths } from "../../../router"
 
-export class HttpError extends Error {
-  /**
-   * Creates an error that carries an HTTP status.
-   *
-   * @param status - HTTP response status.
-   */
-  constructor(public readonly status: number) {
-    super(`Request failed with HTTP ${status}`)
-    this.name = "HttpError"
-  }
-}
-
-
+type ErrorWithStatus = { status: number }
 
 /**
  * Selects an error view based on the HTTP status.
+ * SSR hydration can restore the error as a plain Error, so the view uses its numeric status.
  *
  * @param props - Caught error and error boundary reset callback.
- * @returns The matching error view, if any.
+ * @returns The matching error view or a generic error page.
  */
 export default function RouteError(props: { error: unknown, reset: () => void }) {
-
-  const status = createMemo(() => {
-    const error = props.error
-    return error instanceof HttpError ? error.status : undefined
+  const status = createMemo<number | undefined>(() => {
+    const value = (props.error as Partial<ErrorWithStatus> | null | undefined)?.status
+    return typeof value === "number" ? value : undefined
   })
 
+  const genericError = () => (
+    <ErrorPage title="Something went wrong">
+      <button type="button" onClick={() => props.reset()}>Try again</button>
+    </ErrorPage>
+  )
 
   return (
-    <>
-      <Switch>
-        <Match when={status() === 404}>
-          <ErrorPage status={status()} title={"Recipe is not found"}>
-            <p>This is not the recipe you are looking for</p>
-            <p>Check if the address is correct</p>
-            <a href={paths}>Back to main page</a>
-          </ErrorPage>
-        </Match>
-      </Switch>
-    </>
+    <Switch fallback={genericError()}>
+      <Match when={status() === undefined}>
+        {genericError()}
+      </Match>
+      <Match when={status() === 404}>
+        <ErrorPage status={404} title="Recipe is not found">
+          <p>This is not the recipe you are looking for</p>
+          <p>Check if the address is correct</p>
+          <a href={paths}>Back to main page</a>
+        </ErrorPage>
+      </Match>
+    </Switch>
   )
 }
