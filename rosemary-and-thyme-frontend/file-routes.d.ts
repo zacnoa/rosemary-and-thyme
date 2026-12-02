@@ -41,23 +41,15 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
-      path: "/api/recipes/:id";
-      page: false;
-      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/recipes/[id]"), Extract<"GET", keyof typeof import("./src/routes/api/recipes/[id]")>>>;
-      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/recipes/[id]"), Extract<"GET", keyof typeof import("./src/routes/api/recipes/[id]")>>>;
-      $$route?: undefined;
-    },
-    {
-      path: "/api/user/aboutme";
-      page: false;
-      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/user/aboutme"), Extract<"GET", keyof typeof import("./src/routes/api/user/aboutme")>>>;
-      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/user/aboutme"), Extract<"GET", keyof typeof import("./src/routes/api/user/aboutme")>>>;
-      $$route?: undefined;
-    },
-    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/index"), Extract<"default", keyof typeof import("./src/routes/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/recipes/:id/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/[id]/index"), Extract<"default", keyof typeof import("./src/routes/recipes/[id]/index")>>>;
       $$route?: undefined;
     }
   ];
@@ -78,6 +70,14 @@ declare module "virtual:file-routes" {
       id: "/*404";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/[...404]"), Extract<"default", keyof typeof import("./src/routes/[...404]")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/recipes/:id/";
+      id: "/recipes/:id/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/[id]/index"), Extract<"default", keyof typeof import("./src/routes/recipes/[id]/index")>>>;
       $$route?: undefined;
       children?: undefined;
     }

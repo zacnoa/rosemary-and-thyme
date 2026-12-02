@@ -43,12 +43,28 @@ interface ImageDTO {
   fileBlob?: Blob,
   previewURL?: string
 }
+/**
+ * Creates an editable recipe store.
+ *
+ * @param initialRecipe - Initial recipe data.
+ * @returns The reactive recipe and its mutation methods.
+ */
 export function createRecipeStore(initialRecipe: RecipeDTO) {
   const [recipe, setRecipe] = createStore(initialRecipe)
 
+  /**
+   * Updates the recipe title.
+   *
+   * @param title - New title.
+   */
   const setTitle = (title: string) => {
     setRecipe(draft => { draft.title = title })
   }
+  /**
+   * Adds a hero image with a local preview.
+   *
+   * @param file - Image data.
+   */
   const addHeroImage = (file: Blob) => {
     setRecipe(draft => {
       const uuid=crypto.randomUUID()
@@ -57,6 +73,11 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       draft.heroImagesOrder.push(uuid)
     })
   }
+  /**
+   * Removes a hero image and releases its local preview.
+   *
+   * @param imageId - Image identifier.
+   */
   const removeHeroImage = (imageId: string) => {
     setRecipe(draft => {
       draft.heroImagesOrder = draft.heroImagesOrder.filter(id => id !== imageId)
@@ -65,33 +86,69 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       delete draft.images[imageId]
     })
   }
+  /**
+   * Updates the recipe description.
+   *
+   * @param description - New description.
+   */
   const setDescription = (description: string) => {
     setRecipe(draft => { draft.description = description })
   }
+  /**
+   * Updates the like count.
+   *
+   * @param likes - New like count.
+   */
   const setLikes = (likes: number) => {
     setRecipe(draft => { draft.likes = likes })
   }
+  /**
+   * Updates the number of times the recipe was made.
+   *
+   * @param made - New count.
+   */
   const setTimesMade = (made: number) => {
     setRecipe(draft => { draft.timesMade = made })
   }
+  /**
+   * Updates the number of portions.
+   *
+   * @param portions - New portion count.
+   */
   const setPortions = (portions: number) => {
     setRecipe(draft => { draft.portions = portions })
   }
+  /**
+   * Updates the recipe difficulty.
+   *
+   * @param difficulty - New difficulty value.
+   */
   const setDifficulty = (difficulty: number) => {
     setRecipe(draft => {
       draft.difficulty = difficulty
     })
   }
+  /**
+   * Updates the cooking time.
+   *
+   * @param cookTime - New cooking time.
+   */
   const setCookTime = (cookTime: string) => {
     setRecipe(draft => {
       draft.cookTime = cookTime
     })
   }
+  /**
+   * Updates the recipe note.
+   *
+   * @param sideNote - New note.
+   */
   const setSideNote = (sideNote: string) => {
     setRecipe(draft => {
       draft.sideNote = sideNote
     })
   }
+  /** Appends an empty ingredient. */
   const addIngredient = () => {
     setRecipe(draft => {
       const uuid = crypto.randomUUID()
@@ -99,16 +156,27 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       draft.ingredientsOrder.push(uuid)
     })
   }
+  /**
+   * Replaces an ingredient by ID.
+   *
+   * @param ingredient - Updated ingredient data.
+   */
   const editIngredient = (ingredient: IngredientDTO) => {
     setRecipe(draft => { draft.ingredients[ingredient.id] = ingredient })
   }
 
+  /**
+   * Removes an ingredient from the recipe and its display order.
+   *
+   * @param ingredientId - Ingredient identifier.
+   */
   const removeIngredient = (ingredientId: string) => {
     setRecipe(draft => {
       delete draft.ingredients[ingredientId]
       draft.ingredientsOrder = draft.ingredientsOrder.filter(id => id != ingredientId)
     })
   }
+  /** Appends an empty instruction. */
   const addInstruction = () => {
     setRecipe(draft => {
       const uuid = crypto.randomUUID()
@@ -116,6 +184,12 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       draft.instructionsOrder.push(uuid)
     })
   }
+  /**
+   * Attaches an image with a local preview to an instruction.
+   *
+   * @param instructionId - Instruction identifier.
+   * @param file - Image data.
+   */
   const addInstructionImage = (instructionId: string, file: Blob) => {
     setRecipe(draft => {
       const uuid=crypto.randomUUID()
@@ -125,6 +199,12 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       draft.images[uuid] ={id:uuid,fileBlob:file,previewURL:previewURL}
     })
   }
+  /**
+   * Removes an image from an instruction and releases its local preview.
+   *
+   * @param instructionId - Instruction identifier.
+   * @param imageId - Image identifier.
+   */
   const removeInstructionImage = (instructionId: string, imageId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
@@ -136,11 +216,21 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       delete draft.images[imageId]
     })
   }
+  /**
+   * Replaces an instruction by ID.
+   *
+   * @param instruction - Updated instruction data.
+   */
   const editInstruction = (instruction: InstructionDTO) => {
     setRecipe(draft => {
       draft.instructions[instruction.id] = instruction
     })
   }
+  /**
+   * Removes an instruction and its images.
+   *
+   * @param instructionId - Instruction identifier.
+   */
   const removeInstruction = (instructionId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]

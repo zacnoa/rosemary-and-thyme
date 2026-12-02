@@ -1,33 +1,16 @@
-import { Accessor, createContext, createMemo, Loading, ParentProps } from "solid-js";
+import { createContext, createMemo, type Accessor, type ParentProps } from "solid-js"
+import { getAboutMe, type User } from "./getAboutMe"
 
-interface User {
-  id: string,
-  username: string,
-  email: string
-}
+export const UserContext = createContext<Accessor<User | null>>()
 
-
-export const UserContext = createContext<Accessor<User | null>>();
-
-
+/**
+ * Exposes an accessor for the current user or null through context.
+ *
+ * @param props - Child content.
+ * @returns The user context provider and its children.
+ */
 export default function UserProvider(props: ParentProps) {
+  const user = createMemo<User | null>(() => getAboutMe())
 
-  const user = createMemo<User | null>(async () => {
-    const response = await fetch("/api/user/aboutme")
-    if(response.status===401) return null
-    if (!response.ok) {
-      throw new Error('')
-    }
-    const body = await response.json() as User
-    return body
-  })
-
-  return (
-    <>
-      <UserContext value={user}>
-        {props.children}
-      </UserContext>
-    </>
-  )
-
+  return <UserContext value={user}>{props.children}</UserContext>
 }

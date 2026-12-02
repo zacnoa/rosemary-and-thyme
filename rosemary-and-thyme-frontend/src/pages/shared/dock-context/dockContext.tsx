@@ -12,6 +12,12 @@ export const DockContext = createContext<{
   togglePanel: (id: string) => void,
   close: () => void
 }>()
+/**
+ * Provides panel registration and controls the active panel.
+ *
+ * @param props - Child content.
+ * @returns The dock context provider and its children.
+ */
 export default function DockProvider(props: ParentProps) {
   const [panels, setPanels] = createSignal<ReadonlyMap<string, DockPanel>>(new Map())
   const [activePanelId, setActivePanelId] = createSignal<string | null>(null)
@@ -21,14 +27,25 @@ export default function DockProvider(props: ParentProps) {
     return id === null ? null : panels().get(id) ?? null
   })
 
+  /**
+   * Registers or replaces a panel by ID.
+   *
+   * @param panel - Panel ID and JSX render function.
+   */
   function registerPanel(panel: DockPanel) {
     setPanels(current => new Map(current).set(panel.id, panel))
   }
 
+  /**
+   * Toggles the active panel.
+   *
+   * @param id - Panel identifier.
+   */
   function togglePanel(id: string) {
     setActivePanelId(current => (current === id ? null : id))
   }
 
+  /** Clears the active panel. */
   function close() {
     setActivePanelId(null)
   }
