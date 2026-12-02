@@ -2,7 +2,7 @@ import { createMemo, Match, Switch } from "solid-js"
 import ErrorPage from "./errorPage"
 import { paths } from "../../../router"
 
-type ErrorWithStatus = { status: number }
+export type ErrorWithStatus = { status: number }
 
 /**
  * Selects an error view based on the HTTP status.
