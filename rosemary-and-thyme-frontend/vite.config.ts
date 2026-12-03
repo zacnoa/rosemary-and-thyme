@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { fileRoutes } from 'filesystem-routing/vite';
 import { defineConfig } from 'vitest/config';
+import tailwindcss from '@tailwindcss/vite';
 import solid from '@solidjs/vite-plugin';
 
 export default defineConfig({
@@ -9,6 +10,7 @@ export default defineConfig({
   // `vite build` emits client assets to dist/client and the request handler
   // to dist/server, plus the Node server (dist/server/node.js) `npm start` runs.
   plugins: [
+    tailwindcss(),
     solid({
       start: {
         middleware: './src/middleware.ts',

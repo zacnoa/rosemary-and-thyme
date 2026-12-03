@@ -3,6 +3,7 @@ import { Loading } from 'solid-js';
 // Typed client env, validated and baked in at build time (see env.ts).
 import { env } from 'virtual:solid-env/client';
 import { paths, Router } from './router';
+import './app.css';
 
 export default function App() {
   return (

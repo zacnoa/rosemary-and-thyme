@@ -12,7 +12,7 @@ export interface RecipeDTO {
   difficulty: number,
   cookTime: string,
   sideNote: string,
-  createdDate: string,
+  createdDate: Date,
 
   images: Record<string, ImageDTO>,
   ingredients: Record<string, IngredientDTO>,
@@ -26,18 +26,18 @@ export interface RecipeDTO {
   version: number
 }
 
-interface IngredientDTO {
+export interface IngredientDTO {
   id: string,
   name: string,
   amount: number
 }
-interface InstructionDTO {
+export interface InstructionDTO {
   id: string,
   text: string,
   images: Array<string>
 }
 
-interface ImageDTO {
+export interface ImageDTO {
   id: string,
   url?: string,
   fileBlob?: Blob,

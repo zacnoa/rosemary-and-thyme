@@ -30,9 +30,11 @@ export default function RouteError(props: { error: unknown, reset: () => void })
       </Match>
       <Match when={status() === 404}>
         <ErrorPage status={404} title="Recipe is not found">
-          <p>This is not the recipe you are looking for</p>
-          <p>Check if the address is correct</p>
-          <a href={paths}>Back to main page</a>
+          <section>
+            <p>This is not the recipe you are looking for</p>
+            <p>Check if the address is correct</p>
+            <a href={paths}>Back to main page</a>
+          </section>
         </ErrorPage>
       </Match>
     </Switch>

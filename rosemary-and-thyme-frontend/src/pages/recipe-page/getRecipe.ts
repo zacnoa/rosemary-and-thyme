@@ -3,8 +3,9 @@ import { env } from "node:process"
 import { createHttpError } from "../shared/error-page/createHttpError"
 import type { RecipeDTO } from "./recipeStore"
 
-type RecipeResponse = Omit<RecipeDTO, "images"> & {
+type RecipeResponse = Omit<RecipeDTO, "images" | "createdDate"> & {
   images: Record<string, string>
+  createdDate: string
 }
 
 type RecipeResult =
@@ -55,6 +56,7 @@ export async function getRecipe(id: string): Promise<RecipeDTO> {
   const recipe = result.recipe
   return {
     ...recipe,
+    createdDate: new Date(recipe.createdDate),
     images: Object.fromEntries(
       Object.entries(recipe.images).map(([id, url]) => [id, { id, url }])
     ),
