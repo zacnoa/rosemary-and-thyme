@@ -1,9 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { recipeBodyText } from "../recipeStyles";
+import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
 
 export function RecipeTitle(props: { title: string }) {
   return (
-    <h1 class="wrap-break-word text-2xl sm:text-3xl md:text-4xl">{props.title}</h1>
+    <h1 class={[recipeTitleText, "wrap-break-word"]}>{props.title}</h1>
   )
 }
 
@@ -20,6 +20,37 @@ export function RecipeStats(props: { likes: number; timesMade: number }) {
 
 export function RecipeDescription(props: { description: string }) {
   return <p class={[recipeBodyText, "wrap-break-word"]}>{props.description}</p>
+}
+
+export function RecipeTitleEdit(props: { title: string; setTitle: (title: string) => void }) {
+  return (
+    <label class="block">
+      <span class="sr-only">Recipe title</span>
+      <textarea
+        class={[editFieldLayout, recipeTitleText]}
+        rows={1}
+        value={props.title}
+        onChange={(event) => props.setTitle(event.currentTarget.value)}
+      />
+    </label>
+  )
+}
+
+export function RecipeDescriptionEdit(props: {
+  description: string;
+  setDescription: (description: string) => void;
+}) {
+  return (
+    <label class="block">
+      <span class="sr-only">Recipe description</span>
+      <textarea
+        class={[editFieldLayout, recipeBodyText]}
+        rows={3}
+        value={props.description}
+        onChange={(event) => props.setDescription(event.currentTarget.value)}
+      />
+    </label>
+  )
 }
 
 export function RecipeDate(props: { date: Date }) {

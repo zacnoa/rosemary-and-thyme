@@ -1,38 +1,30 @@
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import type { IngredientDTO } from "../recipeStore"
-import { recipeBodyText, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, editInputLayout, recipeBodyText, sectionTitleText } from "../recipeStyles"
 
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
+const editRowLayout = "flex items-start gap-x-2"
 
 export default function RecipeInformationLayout(props: {
   ingredients: JSX.Element
   information: JSX.Element
 }) {
-  const articleLayout = "flex flex-col"
-  const rowLayout = "flex flex-row"
-  const columnLayout = "min-w-0 basis-1/2"
-  const borderColor = "border-orange"
-  const topRowBorder = "border-b-3 md:border-b-4"
-  const leftColumnBorder = "border-r md:border-r-2"
-  const rightColumnBorder = "border-l md:border-l-2"
-  const titles = "px-2 wrap-break-word mb-2"
+  const sectionLayout = "flex flex-col gap-y-4 sm:flex-row"
+  const columnLayout = "min-w-0 sm:basis-1/2"
+  const titleLayout = "px-2 pb-2 wrap-break-word border-b-3 border-orange md:border-b-4"
 
   return (
-    <section class={articleLayout}>
-      <div class={rowLayout}>
-        <div class={[columnLayout, borderColor, topRowBorder, leftColumnBorder]}><h2 class={[titles, sectionTitleText]}>What you need</h2></div>
-        <div class={[columnLayout, borderColor, topRowBorder, rightColumnBorder]}><h2 class={[titles, sectionTitleText, "text-left"]}>What awaits you</h2></div>
+    <section class={sectionLayout}>
+      <h2 class="sr-only">Recipe Information</h2>
+      <div class={[columnLayout, "border-orange sm:border-r-2"]}>
+        <h3 class={[titleLayout, sectionTitleText]}>What you need</h3>
+        {props.ingredients}
       </div>
-
-      <div class={rowLayout}>
-        <div class={[columnLayout, borderColor, leftColumnBorder]}>
-          {props.ingredients}
-        </div>
-        <div class={[columnLayout, borderColor, rightColumnBorder]}>
-          {props.information}
-        </div>
+      <div class={[columnLayout, "border-orange sm:border-l-2"]}>
+        <h3 class={[titleLayout, sectionTitleText]}>What awaits you</h3>
+        {props.information}
       </div>
     </section>
   )
@@ -76,5 +68,130 @@ export function RecipeInformation(
         <dd>{props.difficulty}/5</dd>
       </div>
     </dl>
+  )
+}
+
+export function RecipeIngredientsEdit(props: {
+  ingredients: Record<string, IngredientDTO>
+  ingredientsOrder: string[]
+  editIngredient: (id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount">>) => void
+  addIngredient: () => void
+  removeIngredient: (ingredientId: string) => void
+}) {
+  const buttonLayout = "cursor-pointer px-2 py-1"
+
+  return (
+    <>
+      <ul role="list" aria-label="Ingredients" class={[listLayout, recipeBodyText]}>
+        <For each={props.ingredientsOrder}>
+          {(id, index) => (
+            <Show when={props.ingredients[id]}>
+              {ingredient => (
+                <li class={editRowLayout}>
+                  <label class="min-w-0 flex-1">
+                    <span class="sr-only">Ingredient {index() + 1} name</span>
+                    <textarea
+                      class={editFieldLayout}
+                      rows={1}
+                      value={ingredient().name}
+                      onChange={event => props.editIngredient(id, {
+                        name: event.currentTarget.value,
+                      })}
+                    />
+                  </label>
+                  <label class="w-1/3 min-w-0">
+                    <span class="sr-only">Ingredient {index() + 1} amount</span>
+                    <input
+                      class={editInputLayout}
+                      type="text"
+                      inputmode="decimal"
+                      value={ingredient().amount}
+                      onChange={event => {
+                        const input = event.currentTarget
+                        const value = input.value.trim().replace(",", ".")
+                        const amount = Number(value)
+                        if (value !== "" && Number.isFinite(amount)) {
+                          props.editIngredient(id, { amount })
+                        } else {
+                          input.value = String(ingredient().amount)
+                        }
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    class={[buttonLayout, "shrink-0"]}
+                    aria-label={`Remove ingredient ${index() + 1}`}
+                    onClick={() => props.removeIngredient(id)}
+                  >
+                    ×
+                  </button>
+                </li>
+              )}
+            </Show>
+          )}
+        </For>
+      </ul>
+      <div class={["px-2 pb-3", recipeBodyText]}>
+        <button type="button" class={buttonLayout} onClick={() => props.addIngredient()}>
+          Add ingredient
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function RecipeInformationEdit(props: {
+  cookTime: string
+  portions: number
+  difficulty: number
+  setCookTime: (cookTime: string) => void
+  setPortions: (portions: number) => void
+  setDifficulty: (difficulty: number) => void
+}) {
+  return (
+    <div class={[listLayout, listText, recipeBodyText]}>
+      <label class={editRowLayout}>
+        <span class="min-w-0 basis-1/2 py-1">Preparation</span>
+        <input
+          class={[editInputLayout, "flex-1"]}
+          type="text"
+          value={props.cookTime}
+          onChange={event => props.setCookTime(event.currentTarget.value)}
+        />
+      </label>
+      <label class={editRowLayout}>
+        <span class="min-w-0 basis-1/2 py-1">Portions</span>
+        <input
+          class={[editInputLayout, "flex-1"]}
+          type="text"
+          inputmode="numeric"
+          value={props.portions}
+          onChange={event => {
+            const input = event.currentTarget
+            const value = input.value.trim()
+            const portions = Number(value)
+            if (/^[+-]?\d+$/.test(value) && Number.isInteger(portions)) {
+              props.setPortions(portions)
+            } else {
+              input.value = String(props.portions)
+            }
+          }}
+        />
+      </label>
+      <label class={editRowLayout}>
+        <span class="min-w-0 basis-1/2 py-1">Difficulty</span>
+        <select
+          class={[editInputLayout, "flex-1 [&>option]:bg-background"]}
+          onChange={event => props.setDifficulty(Number(event.currentTarget.value))}
+        >
+          <For each={[1, 2, 3, 4, 5]}>
+            {difficulty => (
+              <option value={difficulty} selected={props.difficulty === difficulty}>{difficulty}</option>
+            )}
+          </For>
+        </select>
+      </label>
+    </div>
   )
 }

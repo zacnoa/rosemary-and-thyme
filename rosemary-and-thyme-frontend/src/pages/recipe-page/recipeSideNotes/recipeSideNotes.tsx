@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { recipeBodyText, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, recipeBodyText, sectionTitleText } from "../recipeStyles"
 
 export default function RecipeSideNotesLayout(props: {
   notes: JSX.Element
@@ -19,4 +19,18 @@ export function RecipeSideNotes(props: { text: string }) {
   const noteText = "px-2 py-3 wrap-break-word"
 
   return <p class={[noteText, recipeBodyText]}>{props.text}</p>
+}
+
+export function RecipeSideNotesEdit(props: { text: string; setSideNote: (text: string) => void }) {
+  return (
+    <label class="block py-2">
+      <span class="sr-only">Additional Notes</span>
+      <textarea
+        class={[editFieldLayout, recipeBodyText]}
+        rows={3}
+        value={props.text}
+        onChange={event => props.setSideNote(event.currentTarget.value)}
+      />
+    </label>
+  )
 }

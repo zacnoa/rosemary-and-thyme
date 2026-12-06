@@ -1,5 +1,6 @@
 import { useContext } from "solid-js"
 import { RecipeContext } from "./recipeContext"
+import { recipeContentLayout } from "./recipeStyles"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
 import RecipeInformationLayout, { RecipeIngredients, RecipeInformation } from "./recipeInformation/recipeInformation"
 import RecipeInstructionsLayout, { RecipeInstructions } from "./recipeInstructions/recipeInstructions"
@@ -13,7 +14,7 @@ export default function RecipeContent() {
 
 
   return (
-    <article class="md:mt-5 mt-3 mx-auto w-full md:max-w-3xl px-4 flex flex-col gap-y-15">
+    <article class={recipeContentLayout}>
       <RecipeHeader
         title={<RecipeTitle title={recipe.title} />}
         stats={<RecipeStats likes={recipe.likes} timesMade={recipe.timesMade} />}

@@ -157,12 +157,22 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     })
   }
   /**
-   * Replaces an ingredient by ID.
+   * Updates the supplied fields of an existing ingredient.
    *
-   * @param ingredient - Updated ingredient data.
+   * @param ingredientId - Ingredient identifier.
+   * @param changes - Fields to update.
    */
-  const editIngredient = (ingredient: IngredientDTO) => {
-    setRecipe(draft => { draft.ingredients[ingredient.id] = ingredient })
+  const editIngredient = (
+    ingredientId: string,
+    changes: Partial<Pick<IngredientDTO, "name" | "amount">>,
+  ) => {
+    setRecipe(draft => {
+      const ingredient = draft.ingredients[ingredientId]
+      if (!ingredient) return
+
+      if (changes.name !== undefined) ingredient.name = changes.name
+      if (changes.amount !== undefined) ingredient.amount = changes.amount
+    })
   }
 
   /**
@@ -173,7 +183,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const removeIngredient = (ingredientId: string) => {
     setRecipe(draft => {
       delete draft.ingredients[ingredientId]
-      draft.ingredientsOrder = draft.ingredientsOrder.filter(id => id != ingredientId)
+      const index = draft.ingredientsOrder.indexOf(ingredientId)
+      if (index !== -1) draft.ingredientsOrder.splice(index, 1)
     })
   }
   /** Appends an empty instruction. */
@@ -217,13 +228,15 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     })
   }
   /**
-   * Replaces an instruction by ID.
+   * Updates the text of an existing instruction.
    *
-   * @param instruction - Updated instruction data.
+   * @param instructionId - Instruction identifier.
+   * @param text - Updated instruction text.
    */
-  const editInstruction = (instruction: InstructionDTO) => {
+  const editInstruction = (instructionId: string, text: string) => {
     setRecipe(draft => {
-      draft.instructions[instruction.id] = instruction
+      const instruction = draft.instructions[instructionId]
+      if (instruction) instruction.text = text
     })
   }
   /**
@@ -240,7 +253,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
         delete draft.images[imageId]
       }
       delete draft.instructions[instructionId]
-      draft.instructionsOrder = draft.instructionsOrder.filter(id => id !== instructionId)
+      const index = draft.instructionsOrder.indexOf(instructionId)
+      if (index !== -1) draft.instructionsOrder.splice(index, 1)
     })
   }
   return {

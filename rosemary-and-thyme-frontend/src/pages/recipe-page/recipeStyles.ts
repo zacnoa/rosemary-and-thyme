@@ -1,2 +1,6 @@
+export const recipeContentLayout = "md:mt-5 mt-3 mx-auto w-full md:max-w-3xl px-4 flex flex-col gap-y-15"
+export const recipeTitleText = "text-2xl sm:text-3xl md:text-4xl"
 export const sectionTitleText = "text-lg sm:text-2xl md:text-3xl"
 export const recipeBodyText = "text-sm sm:text-base md:text-xl"
+export const editFieldLayout = "block w-full field-sizing-content appearance-none resize-none border-0 bg-transparent px-2 py-1 focus:outline-none"
+export const editInputLayout = "block w-full min-w-0 appearance-none border-0 bg-transparent px-2 py-1 focus:outline-none"
