@@ -3,6 +3,13 @@ import { For, Show } from "solid-js"
 import type { ImageDTO } from "../recipeStore"
 import { recipeAddButtonLayout, recipeBodyText, removeButtonLayout } from "../recipeStyles"
 
+/**
+ * Opens the image picker and passes the selected file to the caller.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.label - Accessible name that identifies the image destination.
+ * @param {(file: File) => void} props.addImage - Receives the selected image file.
+ */
 export function RecipeImageAddButton(props: {
   label: string
   addImage: (file: File) => void
@@ -42,6 +49,14 @@ export function RecipeImageAddButton(props: {
 
 const imageLayout = "block h-auto w-full"
 
+/**
+ * Lays out banner photos in a horizontal gallery or step photos in a wrapping list.
+ *
+ * @param {object} props - Component props.
+ * @param {"banner" | "step"} props.variant - Selects the banner gallery or the step photo list.
+ * @param {string} props.label - Accessible name for the photo list.
+ * @param {JSX.Element} props.images - Image list items to render.
+ */
 export default function RecipeImagesLayout(props: {
   variant: "banner" | "step"
   label: string
@@ -64,6 +79,14 @@ export default function RecipeImagesLayout(props: {
   )
 }
 
+/**
+ * Renders published images in the supplied order, with a compact mobile layout for banner images.
+ *
+ * @param {object} props - Component props.
+ * @param {Record<string, ImageDTO>} props.images - Image records keyed by ID.
+ * @param {readonly string[]} props.imageIds - IDs in display order.
+ * @param {boolean} [props.banner] - Enables the compact mobile banner dimensions.
+ */
 export function RecipeImages(props: {
   images: Record<string, ImageDTO>
   imageIds: readonly string[]
@@ -88,6 +111,14 @@ export function RecipeImages(props: {
   )
 }
 
+/**
+ * Renders editable image previews, preferring local files, and exposes a remove action for each image.
+ *
+ * @param {object} props - Component props.
+ * @param {Record<string, ImageDTO>} props.images - Image records and preview URLs keyed by ID.
+ * @param {readonly string[]} props.imageIds - IDs in display order.
+ * @param {(id: string) => void} props.removeImage - Removes the selected image by ID.
+ */
 export function RecipeImagesEdit(props: {
   images: Record<string, ImageDTO>
   imageIds: readonly string[]

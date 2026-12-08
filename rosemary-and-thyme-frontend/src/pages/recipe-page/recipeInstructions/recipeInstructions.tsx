@@ -7,6 +7,12 @@ import { editFieldLayout, recipeAddItemButtonLayout, recipeBodyText, removeButto
 const listLayout = "list-none space-y-4 px-2 py-3"
 const stepHeader = "border-b-2 border-orange text-lg sm:text-xl md:text-2xl"
 
+/**
+ * Provides the shared instructions heading and a slot for viewer or editor content.
+ *
+ * @param {object} props - Component props.
+ * @param {JSX.Element} props.instructions - Recipe steps or step editor.
+ */
 export default function RecipeInstructionsLayout(props: {
   instructions: JSX.Element
 }) {
@@ -18,6 +24,14 @@ export default function RecipeInstructionsLayout(props: {
   )
 }
 
+/**
+ * Renders numbered recipe steps and their photos in recipe order.
+ *
+ * @param {object} props - Component props.
+ * @param {RecipeDTO['instructions']} props.instructions - Step records keyed by ID.
+ * @param {RecipeDTO['instructionsOrder']} props.instructionsOrder - Step IDs in display order.
+ * @param {RecipeDTO['images']} props.images - Image records referenced by the steps.
+ */
 export function RecipeInstructions(
   props: Pick<RecipeDTO, "instructions" | "instructionsOrder" | "images">
 ) {
@@ -51,6 +65,19 @@ export function RecipeInstructions(
   )
 }
 
+/**
+ * Edits the ordered steps and lets the user add or remove steps and their photos.
+ *
+ * @param {object} props - Component props.
+ * @param {RecipeDTO['instructions']} props.instructions - Step records keyed by ID.
+ * @param {RecipeDTO['instructionsOrder']} props.instructionsOrder - Step IDs in edit order.
+ * @param {RecipeDTO['images']} props.images - Image records and previews referenced by the steps.
+ * @param {(id: string, text: string) => void} props.editInstruction - Updates the text of the specified step.
+ * @param {() => void} props.addInstruction - Appends a step.
+ * @param {(id: string, file: File) => void} props.addInstructionImage - Adds a selected photo to the specified step.
+ * @param {(id: string, imageId: string) => void} props.removeInstructionImage - Removes the specified photo from a step.
+ * @param {(id: string) => void} props.removeInstruction - Removes the specified step.
+ */
 export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "instructionsOrder" | "images"> & {
   editInstruction: (id: string, text: string) => void
   addInstruction: () => void

@@ -6,12 +6,30 @@ import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyle
 
 const headerEditFieldWrapper = "block p-2"
 
+/**
+ * Renders the recipe title as the viewer’s primary heading.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.title - Title shown in the viewer.
+ */
 export function RecipeTitle(props: { title: string }) {
   return (
     <h1 class={[recipeTitleText, "wrap-break-word"]}>{props.title}</h1>
   )
 }
 
+/**
+ * Renders one counter as a button when an action is available, or as a read-only value.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.label - Accessible label for the statistic.
+ * @param {string} props.actionLabel - Accessible label for the button action.
+ * @param {JSX.Element} props.icon - Icon shown beside the count.
+ * @param {number} props.count - Current total.
+ * @param {boolean} [props.pending] - Disables the button while a request is pending.
+ * @param {boolean} [props.pressed] - Pressed state for a toggle action.
+ * @param {() => void} [props.onClick] - Runs the action. When omitted, the counter is read-only.
+ */
 function RecipeStat(props: {
   label: string
   actionLabel: string
@@ -51,6 +69,17 @@ function RecipeStat(props: {
   )
 }
 
+/**
+ * Displays likes and times made. Optional callbacks enable the corresponding viewer actions.
+ *
+ * @param {object} props - Component props.
+ * @param {number} props.likes - Total likes.
+ * @param {number} props.timesMade - Total recorded preparations.
+ * @param {boolean} [props.liked] - Whether the current viewer liked the recipe.
+ * @param {boolean} [props.pending] - Disables reaction buttons during a request.
+ * @param {() => void} [props.toggleLike] - Adds or removes the viewer’s like.
+ * @param {() => void} [props.markMade] - Records a preparation.
+ */
 export function RecipeStats(props: {
   likes: number
   timesMade: number
@@ -82,10 +111,23 @@ export function RecipeStats(props: {
   )
 }
 
+/**
+ * Renders the recipe description in the viewer.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.description - Recipe description to display.
+ */
 export function RecipeDescription(props: { description: string }) {
   return <p class={[recipeBodyText, "wrap-break-word"]}>{props.description}</p>
 }
 
+/**
+ * Edits the recipe title in an auto-sizing textarea and commits changes through the supplied callback.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.title - Current title.
+ * @param {(title: string) => void} props.setTitle - Receives the edited title when the field changes.
+ */
 export function RecipeTitleEdit(props: { title: string; setTitle: (title: string) => void }) {
   return (
     <label class={headerEditFieldWrapper}>
@@ -100,6 +142,13 @@ export function RecipeTitleEdit(props: { title: string; setTitle: (title: string
   )
 }
 
+/**
+ * Edits the recipe description in an auto-sizing textarea and commits changes through the supplied callback.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.description - Current recipe description.
+ * @param {(description: string) => void} props.setDescription - Receives the edited description when the field changes.
+ */
 export function RecipeDescriptionEdit(props: {
   description: string;
   setDescription: (description: string) => void;
@@ -117,6 +166,12 @@ export function RecipeDescriptionEdit(props: {
   )
 }
 
+/**
+ * Renders the recipe creation date using UTC calendar values.
+ *
+ * @param {object} props - Component props.
+ * @param {Date} props.date - Recipe creation timestamp.
+ */
 export function RecipeDate(props: { date: Date }) {
   return (
     <div class={[recipeBodyText, "text-center"]}>
@@ -127,6 +182,15 @@ export function RecipeDate(props: { date: Date }) {
   )
 }
 
+/**
+ * Arranges title and statistics above the description and creation date in shared header slots.
+ *
+ * @param {object} props - Component props.
+ * @param {JSX.Element} props.title - Title or title field in the upper-left slot.
+ * @param {JSX.Element} props.stats - Recipe statistics in the upper-right slot.
+ * @param {JSX.Element} props.description - Description or description field in the lower-left slot.
+ * @param {JSX.Element} props.datum - Creation date in the lower-right slot.
+ */
 export default function RecipeHeaderLayout(props: {
   title: JSX.Element;
   stats: JSX.Element;

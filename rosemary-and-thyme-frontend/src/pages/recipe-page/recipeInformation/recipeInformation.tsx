@@ -11,6 +11,14 @@ const scaledAmountFormat = new Intl.NumberFormat("en", {
   useGrouping: false,
 })
 
+/**
+ * Arranges the ingredients and recipe details with an optional custom ingredients heading.
+ *
+ * @param {object} props - Component props.
+ * @param {JSX.Element} [props.ingredientsHeading] - Replaces the default ingredients heading.
+ * @param {JSX.Element} props.ingredients - Ingredient list or editor.
+ * @param {JSX.Element} props.information - Preparation details or their editor.
+ */
 export default function RecipeInformationLayout(props: {
   ingredientsHeading?: JSX.Element
   ingredients: JSX.Element
@@ -37,6 +45,13 @@ export default function RecipeInformationLayout(props: {
   )
 }
 
+/**
+ * Lets the viewer adjust the serving count, with a minimum of one portion.
+ *
+ * @param {object} props - Component props.
+ * @param {number} props.portions - Currently selected number of portions.
+ * @param {(portions: number) => void} props.setPortions - Receives the next portion count.
+ */
 export function RecipePortionSelector(props: {
   portions: number
   setPortions: (portions: number) => void
@@ -68,6 +83,14 @@ export function RecipePortionSelector(props: {
   )
 }
 
+/**
+ * Renders ingredients in recipe order and scales quantities for the selected portion count.
+ *
+ * @param {object} props - Component props.
+ * @param {Record<string, IngredientDTO>} props.ingredients - Ingredient records keyed by ID.
+ * @param {string[]} props.ingredientsOrder - Ingredient IDs in display order.
+ * @param {number} props.portionScale - Selected portions divided by the original portions.
+ */
 export function RecipeIngredients(
   props: {
     ingredients: Record<string, IngredientDTO>
@@ -95,6 +118,13 @@ export function RecipeIngredients(
   )
 }
 
+/**
+ * Displays the recipe’s preparation time and difficulty.
+ *
+ * @param {object} props - Component props.
+ * @param {number} props.difficulty - Difficulty rating out of five.
+ * @param {string} props.cookTime - Display text for the preparation time.
+ */
 export function RecipeInformation(
   props: { difficulty: number, cookTime: string }
 ) {
@@ -114,6 +144,16 @@ export function RecipeInformation(
   )
 }
 
+/**
+ * Edits the ordered ingredient list, including names, quantities, and add or remove actions.
+ *
+ * @param {object} props - Component props.
+ * @param {Record<string, IngredientDTO>} props.ingredients - Ingredient records keyed by ID.
+ * @param {string[]} props.ingredientsOrder - Ingredient IDs in edit order.
+ * @param {(id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount">>) => void} props.editIngredient - Updates the supplied fields for the ingredient ID.
+ * @param {() => void} props.addIngredient - Appends an ingredient.
+ * @param {(ingredientId: string) => void} props.removeIngredient - Removes an ingredient by ID.
+ */
 export function RecipeIngredientsEdit(props: {
   ingredients: Record<string, IngredientDTO>
   ingredientsOrder: string[]
@@ -186,6 +226,17 @@ export function RecipeIngredientsEdit(props: {
   )
 }
 
+/**
+ * Edits preparation time, portion count, and difficulty through the supplied callbacks.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.cookTime - Current preparation time.
+ * @param {number} props.portions - Current recipe portion count.
+ * @param {number} props.difficulty - Current difficulty rating.
+ * @param {(cookTime: string) => void} props.setCookTime - Updates the preparation time.
+ * @param {(portions: number) => void} props.setPortions - Updates the recipe portion count.
+ * @param {(difficulty: number) => void} props.setDifficulty - Updates the difficulty rating.
+ */
 export function RecipeInformationEdit(props: {
   cookTime: string
   portions: number

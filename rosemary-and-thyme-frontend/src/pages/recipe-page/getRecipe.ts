@@ -15,8 +15,8 @@ type RecipeResult =
 /**
  * Fetches a recipe from Kotlin using the current session.
  *
- * @param id - Recipe identifier.
- * @returns The recipe payload or the HTTP failure status.
+ * @param {string} id - ID of the recipe to fetch.
+ * @returns {Promise<RecipeResult>} The recipe payload or the HTTP failure status.
  */
 async function requestRecipe(id: string): Promise<RecipeResult> {
   "use server"
@@ -42,9 +42,9 @@ async function requestRecipe(id: string): Promise<RecipeResult> {
 /**
  * Loads a recipe for the viewer or editor.
  *
- * @param id - Recipe identifier.
- * @returns The normalized recipe.
- * @throws An error with the HTTP status when the server reports a failure.
+ * @param {string} id - ID of the recipe to load.
+ * @returns {Promise<RecipeDTO>} The normalized recipe.
+ * @throws {Error} An error carrying the HTTP status when the server reports a failure.
  */
 export async function getRecipe(id: string): Promise<RecipeDTO> {
   const result = await requestRecipe(id)

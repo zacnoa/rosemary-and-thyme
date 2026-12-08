@@ -15,6 +15,7 @@ import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstru
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"
 import { recipeContentLayout, sectionTitleText } from "./recipeStyles"
 
+/** Composes the recipe editor from shared layouts and binds its fields to recipe store actions. */
 export default function RecipeEdit() {
   const {
     recipe,

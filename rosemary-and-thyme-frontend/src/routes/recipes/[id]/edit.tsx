@@ -5,6 +5,7 @@ import UserProvider from "../../../pages/shared/user-context/userContext"
 import RecipeProvider from "../../../pages/recipe-page/recipeContext"
 import RecipeEdit from "../../../pages/recipe-page/recipeEdit"
 
+/** Loads the requested recipe and session for the editor route. */
 export default function RecipeEditor() {
   const params = useParams()
 

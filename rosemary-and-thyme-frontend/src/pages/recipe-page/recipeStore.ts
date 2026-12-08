@@ -48,7 +48,7 @@ export interface ImageDTO {
 /**
  * Creates an editable recipe store.
  *
- * @param initialRecipe - Initial recipe data.
+ * @param {RecipeDTO} initialRecipe - Initial recipe data.
  * @returns The reactive recipe and its mutation methods.
  */
 export function createRecipeStore(initialRecipe: RecipeDTO) {
@@ -57,7 +57,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the recipe title.
    *
-   * @param title - New title.
+   * @param {string} title - New title.
    */
   const setTitle = (title: string) => {
     setRecipe(draft => { draft.title = title })
@@ -65,7 +65,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Adds a hero image with a local preview.
    *
-   * @param file - Image data.
+   * @param {Blob} file - Image data.
    */
   const addHeroImage = (file: Blob) => {
     setRecipe(draft => {
@@ -78,7 +78,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Removes a hero image and releases its local preview.
    *
-   * @param imageId - Image identifier.
+   * @param {string} imageId - Image identifier.
    */
   const removeHeroImage = (imageId: string) => {
     setRecipe(draft => {
@@ -94,7 +94,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the recipe description.
    *
-   * @param description - New description.
+   * @param {string} description - New description.
    */
   const setDescription = (description: string) => {
     setRecipe(draft => { draft.description = description })
@@ -102,7 +102,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the like count.
    *
-   * @param likes - New like count.
+   * @param {number} likes - New like count.
    */
   const setLikes = (likes: number) => {
     setRecipe(draft => { draft.likes = likes })
@@ -110,7 +110,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the number of times the recipe was made.
    *
-   * @param made - New count.
+   * @param {number} made - New count.
    */
   const setTimesMade = (made: number) => {
     setRecipe(draft => { draft.timesMade = made })
@@ -118,7 +118,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the number of portions.
    *
-   * @param portions - New portion count.
+   * @param {number} portions - New portion count.
    */
   const setPortions = (portions: number) => {
     setRecipe(draft => { draft.portions = portions })
@@ -126,7 +126,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the recipe difficulty.
    *
-   * @param difficulty - New difficulty value.
+   * @param {number} difficulty - New difficulty value.
    */
   const setDifficulty = (difficulty: number) => {
     setRecipe(draft => {
@@ -136,7 +136,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the cooking time.
    *
-   * @param cookTime - New cooking time.
+   * @param {string} cookTime - New cooking time.
    */
   const setCookTime = (cookTime: string) => {
     setRecipe(draft => {
@@ -146,7 +146,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the recipe note.
    *
-   * @param sideNote - New note.
+   * @param {string} sideNote - New note.
    */
   const setSideNote = (sideNote: string) => {
     setRecipe(draft => {
@@ -164,8 +164,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the supplied fields of an existing ingredient.
    *
-   * @param ingredientId - Ingredient identifier.
-   * @param changes - Fields to update.
+   * @param {string} ingredientId - Ingredient identifier.
+   * @param {Partial<Pick<IngredientDTO, "name" | "amount">>} changes - Fields to update.
    */
   const editIngredient = (
     ingredientId: string,
@@ -183,7 +183,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Removes an ingredient from the recipe and its display order.
    *
-   * @param ingredientId - Ingredient identifier.
+   * @param {string} ingredientId - Ingredient identifier.
    */
   const removeIngredient = (ingredientId: string) => {
     setRecipe(draft => {
@@ -203,8 +203,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Attaches an image with a local preview to an instruction.
    *
-   * @param instructionId - Instruction identifier.
-   * @param file - Image data.
+   * @param {string} instructionId - Instruction identifier.
+   * @param {Blob} file - Image data.
    */
   const addInstructionImage = (instructionId: string, file: Blob) => {
     setRecipe(draft => {
@@ -218,8 +218,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Removes an image from an instruction and releases its local preview.
    *
-   * @param instructionId - Instruction identifier.
-   * @param imageId - Image identifier.
+   * @param {string} instructionId - Instruction identifier.
+   * @param {string} imageId - Image identifier.
    */
   const removeInstructionImage = (instructionId: string, imageId: string) => {
     setRecipe(draft => {
@@ -237,8 +237,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Updates the text of an existing instruction.
    *
-   * @param instructionId - Instruction identifier.
-   * @param text - Updated instruction text.
+   * @param {string} instructionId - Instruction identifier.
+   * @param {string} text - Updated instruction text.
    */
   const editInstruction = (instructionId: string, text: string) => {
     setRecipe(draft => {
@@ -249,7 +249,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   /**
    * Removes an instruction and its images.
    *
-   * @param instructionId - Instruction identifier.
+   * @param {string} instructionId - Instruction identifier.
    */
   const removeInstruction = (instructionId: string) => {
     setRecipe(draft => {

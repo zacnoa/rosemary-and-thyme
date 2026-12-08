@@ -1,3 +1,9 @@
+/**
+ * Renders a decorative heart outline or a filled red heart when selected.
+ *
+ * @param {object} props - Component props.
+ * @param {boolean} [props.filled] - Uses a red fill and stroke when true.
+ */
 export default function HeartIcon(props: { filled?: boolean }) {
   return (
     <svg

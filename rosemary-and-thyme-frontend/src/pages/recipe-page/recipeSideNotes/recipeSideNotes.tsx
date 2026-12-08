@@ -1,6 +1,12 @@
 import type { JSX } from "@solidjs/web"
 import { editFieldLayout, recipeBodyText, sectionTitleText } from "../recipeStyles"
 
+/**
+ * Provides the shared additional notes heading and content slot.
+ *
+ * @param {object} props - Component props.
+ * @param {JSX.Element} props.notes - Notes text or notes editor.
+ */
 export default function RecipeSideNotesLayout(props: {
   notes: JSX.Element
 }) {
@@ -15,12 +21,25 @@ export default function RecipeSideNotesLayout(props: {
   )
 }
 
+/**
+ * Displays the recipe’s additional notes in the viewer.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.text - Additional notes to display.
+ */
 export function RecipeSideNotes(props: { text: string }) {
   const noteText = "px-2 py-3 wrap-break-word"
 
   return <p class={[noteText, recipeBodyText]}>{props.text}</p>
 }
 
+/**
+ * Edits the additional notes in an auto-sizing textarea.
+ *
+ * @param {object} props - Component props.
+ * @param {string} props.text - Current additional notes.
+ * @param {(text: string) => void} props.setSideNote - Receives the edited notes when the field changes.
+ */
 export function RecipeSideNotesEdit(props: { text: string; setSideNote: (text: string) => void }) {
   return (
     <label class="block py-2">

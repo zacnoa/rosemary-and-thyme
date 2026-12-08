@@ -1,5 +1,6 @@
 import { createSignal, Show, useContext } from "solid-js"
 import { UserContext } from "../shared/user-context/userContext"
+import { NotificationContext } from "../shared/notification-context/notificationContext"
 import { RecipeContext } from "./recipeContext"
 import { recipeContentLayout } from "./recipeStyles"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
@@ -15,43 +16,54 @@ import { updateRecipeReaction } from "./updateRecipeReaction"
 
 
 
+/** Renders the recipe viewer with portion scaling and authenticated reaction controls. */
 export default function RecipeContent() {
 
   const { recipe, setLikes, setTimesMade } = useContext(RecipeContext)
   const user = useContext(UserContext)
+  const { notification, notify, dismiss } = useContext(NotificationContext)
   const [selectedPortions, setSelectedPortions] = createSignal<number>()
+  /** Returns the original portion count, clamped to at least one for scaling. */
   const basePortions = () => Math.max(1, recipe.portions)
+  /** Returns the viewer’s selection or the original portion count. */
   const portions = () => selectedPortions() ?? basePortions()
 
   const [liked, setLiked] = createSignal(() => recipe.likedByViewer)
   const [reactionPending, setReactionPending] = createSignal(false)
-  const [reactionMessage, setReactionMessage] = createSignal("")
+  /** Checks whether the signed-in viewer can record a preparation. */
   const canMarkMade = () => Boolean(user()) && !recipe.isDraft
+  /** Checks whether the viewer can toggle a like on another user's public recipe. */
   const canLike = () => canMarkMade() && !recipe.isPrivate && user()?.id !== recipe.userId
   let reactionInFlight = false
 
+  /**
+   * Sends one reaction at a time and updates its counter after API confirmation.
+   *
+   * @param {"like" | "made"} target - Counter to update. The like counter toggles the viewer's like.
+   * @returns {Promise<void>} Resolves after processing the request or skipping an unavailable action.
+   */
   const updateReaction = async (target: "like" | "made") => {
     if (reactionInFlight || !(target === "like" ? canLike() : canMarkMade())) return
 
     reactionInFlight = true
     setReactionPending(true)
-    setReactionMessage("")
+    dismiss()
     const reaction = target === "like" && liked() ? "unlike" : target
     try {
       const status = await updateRecipeReaction(recipe.id, reaction)
       if (status === 401) {
-        setReactionMessage("Sign in again to update this recipe.")
+        notify({ message: "Sign in again to update this recipe.", severity: "error", miliseconds: 8000 })
       } else if (status !== 200) {
-        setReactionMessage("Could not update this recipe. Refresh the page before trying again.")
+        notify({ message: "Could not update this recipe. Refresh the page before trying again.", severity: "error", miliseconds: 8000 })
       } else if (reaction === "made") {
         setTimesMade(recipe.timesMade + 1)
-        setReactionMessage("Marked as made.")
+        notify({ message: "Marked as made.", severity: "info", miliseconds: 3000 })
       } else {
         setLiked(reaction === "like")
         setLikes(recipe.likes + (reaction === "like" ? 1 : -1))
       }
     } catch {
-      setReactionMessage("Could not confirm the update. Refresh the page before trying again.")
+      notify({ message: "Could not confirm the update. Refresh the page before trying again.", severity: "error", miliseconds: 8000 })
     } finally {
       reactionInFlight = false
       setReactionPending(false)
@@ -75,7 +87,7 @@ export default function RecipeContent() {
         description={<RecipeDescription description={recipe.description} />}
         datum={<RecipeDate date={recipe.createdDate} />}
       />
-      <div role="status" class="empty:sr-only">{reactionMessage()}</div>
+      <div role="status" class="empty:sr-only">{notification()?.message}</div>
       <Show when={recipe.heroImagesOrder.length > 0}>
         <section>
           <h2 class="sr-only">Recipe photos</h2>

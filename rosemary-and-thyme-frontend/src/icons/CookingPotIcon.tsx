@@ -1,3 +1,4 @@
+/** Renders the decorative blue cooking pot used by the times-made counter. */
 export default function CookingPotIcon() {
   return (
     <svg aria-hidden="true" class="size-[calc(1em+3px)] shrink-0 text-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
