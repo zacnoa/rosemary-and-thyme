@@ -21,7 +21,7 @@ VALUES
      'Tomato and basil pasta', 'A quick pasta with cherry tomatoes and fresh basil.',
      1, 2, '25m', 3, false, false,
      '{
-        "imageIds": [],
+        "imageIds": ["50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002", "50000000-0000-4000-8000-000000000003", "50000000-0000-4000-8000-000000000004", "50000000-0000-4000-8000-000000000005"],
         "ingredients": {
             "30000000-0000-4000-8000-000000000001": {
                 "id": "30000000-0000-4000-8000-000000000001", "name": "Pasta (g)", "amount": 200
@@ -36,11 +36,11 @@ VALUES
         "instructions": {
             "40000000-0000-4000-8000-000000000001": {
                 "id": "40000000-0000-4000-8000-000000000001",
-                "text": "Cook the pasta in salted water until al dente.", "images": []
+                "text": "Cook the pasta in salted water until al dente.", "images": ["50000000-0000-4000-8000-000000000004"]
             },
             "40000000-0000-4000-8000-000000000002": {
                 "id": "40000000-0000-4000-8000-000000000002",
-                "text": "Soften the tomatoes in olive oil, then toss with the pasta and basil.", "images": []
+                "text": "Soften the tomatoes in olive oil, then toss with the pasta and basil.", "images": ["50000000-0000-4000-8000-000000000005"]
             }
         },
         "ingredientsOrder": [
@@ -52,12 +52,20 @@ VALUES
             "40000000-0000-4000-8000-000000000001",
             "40000000-0000-4000-8000-000000000002"
         ],
-        "heroImagesOrder": []
+        "heroImagesOrder": ["50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002", "50000000-0000-4000-8000-000000000003"]
      }'::jsonb),
     ('20000000-0000-4000-8000-000000000002',
      '10000000-0000-4000-8000-000000000002', 'Seed Marko',
      'Lemon and rosemary potatoes', 'Roasted potatoes with lemon zest and rosemary.',
-     2, 4, '45m', 1, false, false, DEFAULT),
+     2, 4, '45m', 1, false, false,
+     '{
+        "imageIds": ["50000000-0000-4000-8000-000000000006", "50000000-0000-4000-8000-000000000007", "50000000-0000-4000-8000-000000000008", "50000000-0000-4000-8000-000000000009"],
+        "ingredients": {},
+        "instructions": {},
+        "ingredientsOrder": [],
+        "instructionsOrder": [],
+        "heroImagesOrder": ["50000000-0000-4000-8000-000000000006", "50000000-0000-4000-8000-000000000007", "50000000-0000-4000-8000-000000000008", "50000000-0000-4000-8000-000000000009"]
+     }'::jsonb),
     ('20000000-0000-4000-8000-000000000003',
      '10000000-0000-4000-8000-000000000001', 'Seed Ana',
      'Private tomato soup', 'A private recipe for testing owner access.',

@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
+import RecipeImagesLayout, { RecipeImageAddButton, RecipeImages, RecipeImagesEdit } from "../recipeImages/recipeImages"
 import type { RecipeDTO } from "../recipeStore"
 import { editFieldLayout, recipeBodyText } from "../recipeStyles"
 
@@ -18,7 +19,7 @@ export default function RecipeInstructionsLayout(props: {
 }
 
 export function RecipeInstructions(
-  props: Pick<RecipeDTO, "instructions" | "instructionsOrder">
+  props: Pick<RecipeDTO, "instructions" | "instructionsOrder" | "images">
 ) {
   const listText = "wrap-break-word"
   const stepText = "mt-2"
@@ -32,6 +33,15 @@ export function RecipeInstructions(
               <li>
                 <header class={stepHeader}>{index() + 1}.</header>
                 <p class={stepText}>{instruction().text}</p>
+                <Show when={instruction().images.length > 0}>
+                  <RecipeImagesLayout
+                    variant="step"
+                    label={`Photos for step ${index() + 1}`}
+                    images={
+                      <RecipeImages images={props.images} imageIds={instruction().images} />
+                    }
+                  />
+                </Show>
               </li>
             )}
           </Show>
@@ -41,9 +51,10 @@ export function RecipeInstructions(
   )
 }
 
-export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "instructionsOrder"> & {
+export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "instructionsOrder" | "images"> & {
   editInstruction: (id: string, text: string) => void
   addInstruction: () => void
+  addInstructionImage: (id: string, file: File) => void
   removeInstruction: (id: string) => void
 }) {
   const buttonLayout = "cursor-pointer px-2 py-1"
@@ -76,6 +87,19 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
                       ×
                     </button>
                   </div>
+                  <Show when={instruction().images.length > 0}>
+                    <RecipeImagesLayout
+                      variant="step"
+                      label={`Photos for step ${index() + 1}`}
+                      images={
+                        <RecipeImagesEdit images={props.images} imageIds={instruction().images} />
+                      }
+                    />
+                  </Show>
+                  <RecipeImageAddButton
+                    label={`Add image to step ${index() + 1}`}
+                    addImage={file => props.addInstructionImage(id, file)}
+                  />
                 </li>
               )}
             </Show>

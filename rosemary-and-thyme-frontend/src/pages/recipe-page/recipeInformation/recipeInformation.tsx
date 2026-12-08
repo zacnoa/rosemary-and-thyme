@@ -6,8 +6,13 @@ import { editFieldLayout, editInputLayout, recipeBodyText, sectionTitleText } fr
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
 const editRowLayout = "flex items-start gap-x-2"
+const scaledAmountFormat = new Intl.NumberFormat("en", {
+  maximumSignificantDigits: 12,
+  useGrouping: false,
+})
 
 export default function RecipeInformationLayout(props: {
+  ingredientsHeading?: JSX.Element
   ingredients: JSX.Element
   information: JSX.Element
 }) {
@@ -19,7 +24,9 @@ export default function RecipeInformationLayout(props: {
     <section class={sectionLayout}>
       <h2 class="sr-only">Recipe Information</h2>
       <div class={[columnLayout, "border-orange sm:border-r-2"]}>
-        <h3 class={[titleLayout, sectionTitleText]}>What you need</h3>
+        <div class={[titleLayout, sectionTitleText]}>
+          {props.ingredientsHeading ?? <h3>What you need</h3>}
+        </div>
         {props.ingredients}
       </div>
       <div class={[columnLayout, "border-orange sm:border-l-2"]}>
@@ -30,8 +37,43 @@ export default function RecipeInformationLayout(props: {
   )
 }
 
+export function RecipePortionSelector(props: {
+  portions: number
+  setPortions: (portions: number) => void
+}) {
+  const buttonLayout = "cursor-pointer px-2 disabled:cursor-default disabled:opacity-50"
+
+  return (
+    <div class="flex flex-wrap items-center gap-x-2">
+      <h3>Portions</h3>
+      <button
+        type="button"
+        class={buttonLayout}
+        aria-label="Decrease portions"
+        disabled={props.portions <= 1}
+        onClick={() => props.setPortions(props.portions - 1)}
+      >
+        −
+      </button>
+      <output aria-label="Selected portions">{props.portions}</output>
+      <button
+        type="button"
+        class={buttonLayout}
+        aria-label="Increase portions"
+        onClick={() => props.setPortions(props.portions + 1)}
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
 export function RecipeIngredients(
-  props: { ingredients: Record<string, IngredientDTO>, ingredientsOrder: string[] }
+  props: {
+    ingredients: Record<string, IngredientDTO>
+    ingredientsOrder: string[]
+    portionScale: number
+  }
 ) {
   return (
     <ul role="list" aria-label="Ingredients" class={[listLayout, listText, recipeBodyText]}>
@@ -39,7 +81,12 @@ export function RecipeIngredients(
         {id => (
           <Show when={props.ingredients[id]}>
             {ingredient => (
-              <li>{ingredient().amount} {ingredient().name}</li>
+              <li>
+                {props.portionScale === 1
+                  ? ingredient().amount
+                  : scaledAmountFormat.format(ingredient().amount * props.portionScale)}{" "}
+                {ingredient().name}
+              </li>
             )}
           </Show>
         )}

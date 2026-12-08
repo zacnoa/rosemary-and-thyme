@@ -1,4 +1,4 @@
-import { useContext } from "solid-js"
+import { Show, useContext } from "solid-js"
 import { RecipeContext } from "./recipeContext"
 import RecipeHeaderLayout, {
   RecipeDate,
@@ -10,6 +10,7 @@ import RecipeInformationLayout, {
   RecipeInformationEdit,
   RecipeIngredientsEdit,
 } from "./recipeInformation/recipeInformation"
+import RecipeImagesLayout, { RecipeImageAddButton, RecipeImagesEdit } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"
 import { recipeContentLayout } from "./recipeStyles"
@@ -29,6 +30,8 @@ export default function RecipeEdit() {
     addInstruction,
     removeInstruction,
     setSideNote,
+    addHeroImage,
+    addInstructionImage,
   } = useContext(RecipeContext)
 
   return (
@@ -40,6 +43,19 @@ export default function RecipeEdit() {
         description={<RecipeDescriptionEdit description={recipe.description} setDescription={setDescription} />}
         datum={<RecipeDate date={recipe.createdDate} />}
       />
+      <section>
+        <h2 class="sr-only">Recipe photos</h2>
+        <Show when={recipe.heroImagesOrder.length > 0}>
+          <RecipeImagesLayout
+            variant="banner"
+            label="Recipe photos"
+            images={
+              <RecipeImagesEdit images={recipe.images} imageIds={recipe.heroImagesOrder} />
+            }
+          />
+        </Show>
+        <RecipeImageAddButton label="Add image to recipe banner" addImage={addHeroImage} />
+      </section>
       <RecipeInformationLayout
         ingredients={
           <RecipeIngredientsEdit
@@ -66,8 +82,10 @@ export default function RecipeEdit() {
           <RecipeInstructionsEdit
             instructions={recipe.instructions}
             instructionsOrder={recipe.instructionsOrder}
+            images={recipe.images}
             editInstruction={editInstruction}
             addInstruction={addInstruction}
+            addInstructionImage={addInstructionImage}
             removeInstruction={removeInstruction}
           />
         }
