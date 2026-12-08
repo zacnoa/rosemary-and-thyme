@@ -4,6 +4,11 @@
   body {
     @apply bg-background bg-x-pattern-sm font-sans text-foreground md:bg-x-pattern;
   }
+
+  button {
+    @apply rounded-sm text-foreground;
+    text-shadow: 1px 1px 0 var(--color-red)
+  }
 }
 
 @theme {

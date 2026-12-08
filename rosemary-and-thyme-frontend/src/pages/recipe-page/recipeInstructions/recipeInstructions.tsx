@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImages, RecipeImagesEdit } from "../recipeImages/recipeImages"
 import type { RecipeDTO } from "../recipeStore"
-import { editFieldLayout, recipeBodyText } from "../recipeStyles"
+import { editFieldLayout, recipeAddItemButtonLayout, recipeBodyText, removeButtonLayout, sectionTitleText } from "../recipeStyles"
 
 const listLayout = "list-none space-y-4 px-2 py-3"
 const stepHeader = "border-b-2 border-orange text-lg sm:text-xl md:text-2xl"
@@ -12,7 +12,7 @@ export default function RecipeInstructionsLayout(props: {
 }) {
   return (
     <section>
-      <h2 class="sr-only">Instructions</h2>
+      <h2 class={["px-2", sectionTitleText]}>Instructions</h2>
       {props.instructions}
     </section>
   )
@@ -55,10 +55,9 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
   editInstruction: (id: string, text: string) => void
   addInstruction: () => void
   addInstructionImage: (id: string, file: File) => void
+  removeInstructionImage: (id: string, imageId: string) => void
   removeInstruction: (id: string) => void
 }) {
-  const buttonLayout = "cursor-pointer px-2 py-1"
-
   return (
     <>
       <ol role="list" class={[listLayout, recipeBodyText]}>
@@ -80,7 +79,7 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
                     </label>
                     <button
                       type="button"
-                      class={[buttonLayout, "shrink-0"]}
+                      class={removeButtonLayout}
                       aria-label={`Remove step ${index() + 1}`}
                       onClick={() => props.removeInstruction(id)}
                     >
@@ -92,7 +91,11 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
                       variant="step"
                       label={`Photos for step ${index() + 1}`}
                       images={
-                        <RecipeImagesEdit images={props.images} imageIds={instruction().images} />
+                        <RecipeImagesEdit
+                          images={props.images}
+                          imageIds={instruction().images}
+                          removeImage={imageId => props.removeInstructionImage(id, imageId)}
+                        />
                       }
                     />
                   </Show>
@@ -107,7 +110,10 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
         </For>
       </ol>
       <div class={["px-2 pb-3", recipeBodyText]}>
-        <button type="button" class={buttonLayout} onClick={() => props.addInstruction()}>
+        <button type="button" class={recipeAddItemButtonLayout} onClick={() => props.addInstruction()}>
+          <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
           Add instruction
         </button>
       </div>

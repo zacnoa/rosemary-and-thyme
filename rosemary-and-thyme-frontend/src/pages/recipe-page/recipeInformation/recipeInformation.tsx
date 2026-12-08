@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import type { IngredientDTO } from "../recipeStore"
-import { editFieldLayout, editInputLayout, recipeBodyText, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, editInputLayout, recipeAddItemButtonLayout, recipeBodyText, recipeSquareButtonLayout, removeButtonLayout, sectionTitleText } from "../recipeStyles"
 
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
@@ -41,11 +41,10 @@ export function RecipePortionSelector(props: {
   portions: number
   setPortions: (portions: number) => void
 }) {
-  const buttonLayout = "cursor-pointer px-2 disabled:cursor-default disabled:opacity-50"
+  const buttonLayout = `${recipeSquareButtonLayout} enabled:hover:bg-foreground/10 disabled:cursor-default disabled:opacity-50`
 
   return (
-    <div class="flex flex-wrap items-center gap-x-2">
-      <h3>Portions</h3>
+    <div role="group" aria-label="Portions" class={["flex items-center gap-x-2", recipeBodyText]}>
       <button
         type="button"
         class={buttonLayout}
@@ -56,6 +55,7 @@ export function RecipePortionSelector(props: {
         −
       </button>
       <output aria-label="Selected portions">{props.portions}</output>
+      <span aria-hidden="true">portions</span>
       <button
         type="button"
         class={buttonLayout}
@@ -96,7 +96,7 @@ export function RecipeIngredients(
 }
 
 export function RecipeInformation(
-  props: { portions: number, difficulty: number, cookTime: string }
+  props: { difficulty: number, cookTime: string }
 ) {
   const rowLayout = "flex flex-wrap gap-x-2"
 
@@ -105,10 +105,6 @@ export function RecipeInformation(
       <div class={rowLayout}>
         <dt>Preparation</dt>
         <dd>{props.cookTime}</dd>
-      </div>
-      <div class={rowLayout}>
-        <dt>Portions</dt>
-        <dd>{props.portions}</dd>
       </div>
       <div class={rowLayout}>
         <dt>Difficulty</dt>
@@ -125,7 +121,6 @@ export function RecipeIngredientsEdit(props: {
   addIngredient: () => void
   removeIngredient: (ingredientId: string) => void
 }) {
-  const buttonLayout = "cursor-pointer px-2 py-1"
 
   return (
     <>
@@ -167,7 +162,7 @@ export function RecipeIngredientsEdit(props: {
                   </label>
                   <button
                     type="button"
-                    class={[buttonLayout, "shrink-0"]}
+                    class={removeButtonLayout}
                     aria-label={`Remove ingredient ${index() + 1}`}
                     onClick={() => props.removeIngredient(id)}
                   >
@@ -180,7 +175,10 @@ export function RecipeIngredientsEdit(props: {
         </For>
       </ul>
       <div class={["px-2 pb-3", recipeBodyText]}>
-        <button type="button" class={buttonLayout} onClick={() => props.addIngredient()}>
+        <button type="button" class={recipeAddItemButtonLayout} onClick={() => props.addIngredient()}>
+          <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
           Add ingredient
         </button>
       </div>

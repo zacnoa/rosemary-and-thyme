@@ -13,7 +13,7 @@ import RecipeInformationLayout, {
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImagesEdit } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"
-import { recipeContentLayout } from "./recipeStyles"
+import { recipeContentLayout, sectionTitleText } from "./recipeStyles"
 
 export default function RecipeEdit() {
   const {
@@ -32,17 +32,20 @@ export default function RecipeEdit() {
     setSideNote,
     addHeroImage,
     addInstructionImage,
+    removeHeroImage,
+    removeInstructionImage,
   } = useContext(RecipeContext)
 
   return (
     <article class={recipeContentLayout}>
-      <h1 class="sr-only">Edit recipe</h1>
-      <RecipeHeaderLayout
-        title={<RecipeTitleEdit title={recipe.title} setTitle={setTitle} />}
-        stats={<RecipeStats likes={recipe.likes} timesMade={recipe.timesMade} />}
-        description={<RecipeDescriptionEdit description={recipe.description} setDescription={setDescription} />}
-        datum={<RecipeDate date={recipe.createdDate} />}
-      />
+      <div class="space-y-3">
+        <RecipeHeaderLayout
+          title={<RecipeTitleEdit title={recipe.title} setTitle={setTitle} />}
+          stats={<RecipeStats likes={recipe.likes} timesMade={recipe.timesMade} />}
+          description={<RecipeDescriptionEdit description={recipe.description} setDescription={setDescription} />}
+          datum={<RecipeDate date={recipe.createdDate} />}
+        />
+      </div>
       <section>
         <h2 class="sr-only">Recipe photos</h2>
         <Show when={recipe.heroImagesOrder.length > 0}>
@@ -50,7 +53,11 @@ export default function RecipeEdit() {
             variant="banner"
             label="Recipe photos"
             images={
-              <RecipeImagesEdit images={recipe.images} imageIds={recipe.heroImagesOrder} />
+              <RecipeImagesEdit
+                images={recipe.images}
+                imageIds={recipe.heroImagesOrder}
+                removeImage={removeHeroImage}
+              />
             }
           />
         </Show>
@@ -86,6 +93,7 @@ export default function RecipeEdit() {
             editInstruction={editInstruction}
             addInstruction={addInstruction}
             addInstructionImage={addInstructionImage}
+            removeInstructionImage={removeInstructionImage}
             removeInstruction={removeInstruction}
           />
         }

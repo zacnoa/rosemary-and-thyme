@@ -23,6 +23,8 @@ export interface RecipeDTO {
   heroImagesOrder: Array<string>,
 
   isPrivate: boolean,
+  isDraft: boolean,
+  likedByViewer: boolean,
   version: number
 }
 
@@ -80,7 +82,10 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
    */
   const removeHeroImage = (imageId: string) => {
     setRecipe(draft => {
-      draft.heroImagesOrder = draft.heroImagesOrder.filter(id => id !== imageId)
+      const index = draft.heroImagesOrder.indexOf(imageId)
+      if (index === -1) return
+
+      draft.heroImagesOrder.splice(index, 1)
       const previewURL = draft.images[imageId]?.previewURL
       if (previewURL) URL.revokeObjectURL(previewURL)
       delete draft.images[imageId]
@@ -219,9 +224,11 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const removeInstructionImage = (instructionId: string, imageId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
-      if (!instruction?.images.includes(imageId)) return
+      if (!instruction) return
+      const index = instruction.images.indexOf(imageId)
+      if (index === -1) return
 
-      instruction.images = instruction.images.filter(id => id !== imageId)
+      instruction.images.splice(index, 1)
       const previewURL = draft.images[imageId]?.previewURL
       if (previewURL) URL.revokeObjectURL(previewURL)
       delete draft.images[imageId]

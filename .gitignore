@@ -10,6 +10,9 @@
 !.dev.vars.example
 !.dev.vars.*.example
 /.aws/
+/.agents/
+/.codex/
+/.impeccable/
 
 # Editors and operating systems
 .idea/

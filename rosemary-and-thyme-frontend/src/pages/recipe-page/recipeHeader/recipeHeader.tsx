@@ -1,5 +1,10 @@
 import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import CookingPotIcon from "../../../icons/CookingPotIcon";
+import HeartIcon from "../../../icons/HeartIcon";
 import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
+
+const headerEditFieldWrapper = "block p-2"
 
 export function RecipeTitle(props: { title: string }) {
   return (
@@ -7,13 +12,72 @@ export function RecipeTitle(props: { title: string }) {
   )
 }
 
-export function RecipeStats(props: { likes: number; timesMade: number }) {
+function RecipeStat(props: {
+  label: string
+  actionLabel: string
+  icon: JSX.Element
+  count: number
+  pending?: boolean
+  pressed?: boolean
+  onClick?: () => void
+}) {
+  const statLayout = "flex items-center gap-1"
+  const buttonLayout = "min-h-8 max-w-full cursor-pointer rounded-md text-shadow-none hover:bg-foreground/10 aria-pressed:bg-orange/15 focus-visible:outline-2 focus-visible:outline-foreground disabled:cursor-wait disabled:opacity-60"
+
   return (
-    <dl class={[recipeBodyText, "flex flex-col gap-1 pl-2 md:pl-4"]}>
-      <dt class="sr-only">Likes</dt>
-      <dd>{props.likes}</dd>
-      <dt class="sr-only">Times made</dt>
-      <dd>{props.timesMade}</dd>
+    <>
+      <dt class="sr-only">{props.label}</dt>
+      <dd>
+        <Show when={props.onClick} fallback={
+          <span class={statLayout}>
+            {props.icon}
+            <span class="min-w-0 break-all">{props.count}</span>
+          </span>
+        }>
+          <button
+            type="button"
+            class={[statLayout, buttonLayout]}
+            aria-label={`${props.actionLabel} (${props.count})`}
+            aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
+            disabled={props.pending}
+            onClick={() => props.onClick?.()}
+          >
+            {props.icon}
+            <span class="min-w-0 break-all">{props.count}</span>
+          </button>
+        </Show>
+      </dd>
+    </>
+  )
+}
+
+export function RecipeStats(props: {
+  likes: number
+  timesMade: number
+  liked?: boolean
+  pending?: boolean
+  toggleLike?: () => void
+  markMade?: () => void
+}) {
+  return (
+    <dl class={[recipeBodyText, "flex min-w-0 flex-col gap-1"]}>
+      <RecipeStat
+        label="Likes"
+        actionLabel="Like recipe"
+        icon={<HeartIcon filled={props.liked} />}
+        count={props.likes}
+        pending={props.pending}
+        pressed={props.liked}
+        onClick={props.toggleLike}
+      />
+      <RecipeStat
+        label="Times made"
+        actionLabel="Mark as made"
+        icon={<CookingPotIcon />}
+        count={props.timesMade}
+        pending={props.pending}
+        onClick={props.markMade}
+      />
     </dl>
   )
 }
@@ -24,7 +88,7 @@ export function RecipeDescription(props: { description: string }) {
 
 export function RecipeTitleEdit(props: { title: string; setTitle: (title: string) => void }) {
   return (
-    <label class="block">
+    <label class={headerEditFieldWrapper}>
       <span class="sr-only">Recipe title</span>
       <textarea
         class={[editFieldLayout, recipeTitleText]}
@@ -41,7 +105,7 @@ export function RecipeDescriptionEdit(props: {
   setDescription: (description: string) => void;
 }) {
   return (
-    <label class="block">
+    <label class={headerEditFieldWrapper}>
       <span class="sr-only">Recipe description</span>
       <textarea
         class={[editFieldLayout, recipeBodyText]}
@@ -79,7 +143,7 @@ export default function RecipeHeaderLayout(props: {
     <header>
       <div class={rowLayout}>
         <div class={[columnLayout, leftColumn, bottomBorder]}>{props.title}</div>
-        <div class={[columnLayout, rightColumn, bottomBorder]}>{props.stats}</div>
+        <div class={[columnLayout, rightColumn, bottomBorder, "grid place-items-center px-1"]}>{props.stats}</div>
       </div>
       <div class={rowLayout}>
         <div class={[columnLayout, leftColumn]}>{props.description}</div>
