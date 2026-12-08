@@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
+import rosemary_and_thyme.jooq.public.tables.references.RECIPE_LIKES
 import rosemary_and_thyme.models.exceptions.ResourceNotFoundException
 import rosemary_and_thyme.models.responses.RecipeContentDTO
 import rosemary_and_thyme.models.responses.RecipeDTO
@@ -54,6 +55,11 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                     createdDate = record.get(RECIPES.CREATED_DATE).toString(),
                     isPrivate = checkNotNull(record.get(RECIPES.IS_PRIVATE)),
                     version = checkNotNull(record.get(RECIPES.VERSION)),
+                    isDraft = checkNotNull(record.get(RECIPES.IS_DRAFT)),
+                    likedByViewer = userPrincipal != null && Service.dsl.fetchExists(
+                        RECIPE_LIKES,
+                        RECIPE_LIKES.RECIPE_ID.eq(id).and(RECIPE_LIKES.USER_ID.eq(userPrincipal.id))
+                    ),
 
 
                     //here we map id to id because of the Map<String,String> type of imageIds.

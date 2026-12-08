@@ -34,7 +34,9 @@ data class RecipeDTO(
     val heroImagesOrder: List<String>,
 
     val isPrivate: Boolean,
-    val version: Long
+    val version: Long,
+    val likedByViewer: Boolean,
+    val isDraft: Boolean
 )
 
 /**
