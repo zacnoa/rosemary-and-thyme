@@ -1,7 +1,9 @@
+import Button from "../../shared/button"
+import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import type { IngredientDTO } from "../recipeStore"
-import { editFieldLayout, editInputLayout, recipeAddItemButtonLayout, recipeBodyText, recipeSquareButtonLayout, removeButtonLayout, sectionTitleText } from "../recipeStyles"
+import { addItemButtonDecoration, editFieldLayout, editInputLayout, buttonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../recipeStyles"
 
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
@@ -56,29 +58,31 @@ export function RecipePortionSelector(props: {
   portions: number
   setPortions: (portions: number) => void
 }) {
-  const buttonLayout = `${recipeSquareButtonLayout} enabled:hover:bg-foreground/10 disabled:cursor-default disabled:opacity-50`
+  const portionButtonStateLayout = "disabled:cursor-default disabled:opacity-50"
 
   return (
     <div role="group" aria-label="Portions" class={["flex items-center gap-x-2", recipeBodyText]}>
-      <button
-        type="button"
-        class={buttonLayout}
+      <Button
+        square
+        decoration={buttonDecoration}
+        class={portionButtonStateLayout}
         aria-label="Decrease portions"
         disabled={props.portions <= 1}
         onClick={() => props.setPortions(props.portions - 1)}
       >
         −
-      </button>
+      </Button>
       <output aria-label="Selected portions">{props.portions}</output>
       <span aria-hidden="true">portions</span>
-      <button
-        type="button"
-        class={buttonLayout}
+      <Button
+        square
+        decoration={buttonDecoration}
+        class={portionButtonStateLayout}
         aria-label="Increase portions"
         onClick={() => props.setPortions(props.portions + 1)}
       >
         +
-      </button>
+      </Button>
     </div>
   )
 }
@@ -200,14 +204,14 @@ export function RecipeIngredientsEdit(props: {
                       }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    class={removeButtonLayout}
+                  <Button
+                    square
+                    decoration={deleteButtonDecoration}
                     aria-label={`Remove ingredient ${index() + 1}`}
                     onClick={() => props.removeIngredient(id)}
                   >
                     ×
-                  </button>
+                  </Button>
                 </li>
               )}
             </Show>
@@ -215,12 +219,10 @@ export function RecipeIngredientsEdit(props: {
         </For>
       </ul>
       <div class={["px-2 pb-3", recipeBodyText]}>
-        <button type="button" class={recipeAddItemButtonLayout} onClick={() => props.addIngredient()}>
-          <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+        <Button decoration={addItemButtonDecoration} onClick={() => props.addIngredient()}>
+          <PlusIcon />
           Add ingredient
-        </button>
+        </Button>
       </div>
     </>
   )

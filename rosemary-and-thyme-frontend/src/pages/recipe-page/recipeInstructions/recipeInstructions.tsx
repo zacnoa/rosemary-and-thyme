@@ -1,8 +1,10 @@
+import Button from "../../shared/button"
+import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImages, RecipeImagesEdit } from "../recipeImages/recipeImages"
 import type { RecipeDTO } from "../recipeStore"
-import { editFieldLayout, recipeAddItemButtonLayout, recipeBodyText, removeButtonLayout, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, addItemButtonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../recipeStyles"
 
 const listLayout = "list-none space-y-4 px-2 py-3"
 const stepHeader = "border-b-2 border-orange text-lg sm:text-xl md:text-2xl"
@@ -104,14 +106,14 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
                         onChange={event => props.editInstruction(id, event.currentTarget.value)}
                       />
                     </label>
-                    <button
-                      type="button"
-                      class={removeButtonLayout}
+                    <Button
+                      square
+                      decoration={deleteButtonDecoration}
                       aria-label={`Remove step ${index() + 1}`}
                       onClick={() => props.removeInstruction(id)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </div>
                   <Show when={instruction().images.length > 0}>
                     <RecipeImagesLayout
@@ -137,12 +139,10 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
         </For>
       </ol>
       <div class={["px-2 pb-3", recipeBodyText]}>
-        <button type="button" class={recipeAddItemButtonLayout} onClick={() => props.addInstruction()}>
-          <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
+        <Button decoration={addItemButtonDecoration} onClick={() => props.addInstruction()}>
+          <PlusIcon />
           Add instruction
-        </button>
+        </Button>
       </div>
     </>
   )

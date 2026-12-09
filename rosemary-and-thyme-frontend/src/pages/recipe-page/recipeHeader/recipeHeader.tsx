@@ -1,8 +1,9 @@
+import Button from "../../shared/button"
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import CookingPotIcon from "../../../icons/CookingPotIcon";
 import HeartIcon from "../../../icons/HeartIcon";
-import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
+import { buttonDecoration, editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
 
 const headerEditFieldWrapper = "block p-2"
 
@@ -40,7 +41,7 @@ function RecipeStat(props: {
   onClick?: () => void
 }) {
   const statLayout = "flex items-center gap-1"
-  const buttonLayout = "min-h-8 max-w-full cursor-pointer rounded-md text-shadow-none hover:bg-foreground/10 aria-pressed:bg-orange/15 focus-visible:outline-2 focus-visible:outline-foreground disabled:cursor-wait disabled:opacity-60"
+  const statButtonLayout = "max-w-full disabled:cursor-wait disabled:opacity-60"
 
   return (
     <>
@@ -52,9 +53,9 @@ function RecipeStat(props: {
             <span class="min-w-0 break-all">{props.count}</span>
           </span>
         }>
-          <button
-            type="button"
-            class={[statLayout, buttonLayout]}
+          <Button
+            decoration={buttonDecoration}
+            class={statButtonLayout}
             aria-label={`${props.actionLabel} (${props.count})`}
             aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
             disabled={props.pending}
@@ -62,7 +63,7 @@ function RecipeStat(props: {
           >
             {props.icon}
             <span class="min-w-0 break-all">{props.count}</span>
-          </button>
+          </Button>
         </Show>
       </dd>
     </>

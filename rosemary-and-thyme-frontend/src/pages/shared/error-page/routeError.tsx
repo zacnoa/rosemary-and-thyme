@@ -1,3 +1,5 @@
+import Button from "../button"
+import { buttonDecoration } from "../../recipe-page/recipeStyles"
 import { createMemo, Match, Switch } from "solid-js"
 import ErrorPage from "./errorPage"
 import { paths } from "../../../router"
@@ -19,7 +21,7 @@ export default function RouteError(props: { error: unknown, reset: () => void })
 
   const genericError = () => (
     <ErrorPage title="Something went wrong">
-      <button type="button" onClick={() => props.reset()}>Try again</button>
+      <Button decoration={buttonDecoration} onClick={() => props.reset()}>Try again</Button>
     </ErrorPage>
   )
 

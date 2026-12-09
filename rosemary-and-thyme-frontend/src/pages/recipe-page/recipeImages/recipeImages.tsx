@@ -1,7 +1,9 @@
+import Button from "../../shared/button"
+import AddImageIcon from "../../../icons/AddImageIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import type { ImageDTO } from "../recipeStore"
-import { recipeAddButtonLayout, recipeBodyText, removeButtonLayout } from "../recipeStyles"
+import { recipeBodyText, deleteButtonDecoration } from "../recipeStyles"
 
 /**
  * Opens the image picker and passes the selected file to the caller.
@@ -15,7 +17,8 @@ export function RecipeImageAddButton(props: {
   addImage: (file: File) => void
 }) {
   let fileInput: HTMLInputElement | undefined
-  const buttonLayout = "mt-3 border-foreground/50 bg-background hover:bg-foreground/10"
+  const imageButtonDecoration = "border-foreground/50 bg-background hover:bg-foreground/10"
+  const imageButtonLayout = `mt-3 ${recipeBodyText}`
 
   return (
     <>
@@ -31,18 +34,15 @@ export function RecipeImageAddButton(props: {
           input.value = ""
         }}
       />
-      <button
-        type="button"
-        class={[recipeAddButtonLayout, buttonLayout, recipeBodyText]}
+      <Button
+        class={imageButtonLayout}
+        decoration={imageButtonDecoration}
         aria-label={props.label}
         onClick={() => fileInput?.click()}
       >
-        <svg aria-hidden="true" class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 5H4a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8M3 16l5-4 4 4 3-3 4 4M19 2v6m-3-3h6" />
-          <circle cx="11" cy="9" r="1" />
-        </svg>
+        <AddImageIcon />
         Add image
-      </button>
+      </Button>
     </>
   )
 }
@@ -131,14 +131,15 @@ export function RecipeImagesEdit(props: {
           {src => (
             <li class="relative">
               <img class={imageLayout} src={src()} alt="" />
-              <button
-                type="button"
-                class={[removeButtonLayout, "absolute top-2 right-2"]}
+              <Button
+                square
+                class="absolute top-2 right-2"
+                decoration={deleteButtonDecoration}
                 aria-label={`Remove image ${index() + 1}`}
                 onClick={() => props.removeImage(id)}
               >
                 ×
-              </button>
+              </Button>
             </li>
           )}
         </Show>
