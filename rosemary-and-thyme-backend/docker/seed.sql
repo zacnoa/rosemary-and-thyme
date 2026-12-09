@@ -76,8 +76,56 @@ VALUES
      2, 6, '1h', 0, false, true, DEFAULT)
 ON CONFLICT (id) DO NOTHING;
 
+-- Search for "tomato" to exercise multiple cursor pages.
+WITH dishes (position, name, difficulty, portions, cook_time) AS (
+    VALUES
+        (1, 'pasta', 1, 2, '25m'),
+        (2, 'soup', 1, 4, '35m'),
+        (3, 'risotto', 3, 4, '45m'),
+        (4, 'tart', 3, 6, '50m'),
+        (5, 'salad', 1, 2, '15m'),
+        (6, 'stew', 2, 4, '40m'),
+        (7, 'flatbread', 2, 4, '30m'),
+        (8, 'gnocchi', 2, 2, '25m'),
+        (9, 'frittata', 2, 4, '30m'),
+        (10, 'sandwich', 1, 2, '15m')
+), variations (position, flavor) AS (
+    VALUES
+        (1, 'basil'),
+        (2, 'oregano'),
+        (3, 'roasted garlic'),
+        (4, 'smoked paprika'),
+        (5, 'lemon and thyme')
+)
+INSERT INTO public.recipes (
+    id, user_id, user_name, title, description, difficulty, portions,
+    cook_time, is_private, is_draft
+)
+SELECT
+    ('20000000-0000-4000-8000-' ||
+        lpad((100 + (dishes.position - 1) * 5 + variations.position)::text, 12, '0'))::uuid,
+    '10000000-0000-4000-8000-000000000001'::uuid,
+    'Seed Ana',
+    format('Tomato %s with %s', dishes.name, variations.flavor),
+    format('A simple tomato %s seasoned with %s.', dishes.name, variations.flavor),
+    dishes.difficulty,
+    dishes.portions,
+    dishes.cook_time,
+    false,
+    false
+FROM dishes
+CROSS JOIN variations
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.recipe_likes (recipe_id, user_id)
 VALUES ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002')
+ON CONFLICT (recipe_id, user_id) DO NOTHING;
+
+-- Together with the original liked recipe, the first 20 tomato results have one like.
+INSERT INTO public.recipe_likes (recipe_id, user_id)
+SELECT id, '10000000-0000-4000-8000-000000000002'::uuid
+FROM public.recipes
+WHERE id BETWEEN '20000000-0000-4000-8000-000000000101' AND '20000000-0000-4000-8000-000000000119'
 ON CONFLICT (recipe_id, user_id) DO NOTHING;
 
 COMMIT;
