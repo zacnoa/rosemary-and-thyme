@@ -30,127 +30,123 @@ flowchart TB
     Client --> User
 
     subgraph Auth[Auth — /auth]
-        A1["POST /register<br/>Returns: 201 Created, no body"]
+        A1["POST /register<br/>Returns: 200 OK, verificationId and emailSent"]
         A2["POST /verify-email<br/>Returns: 200 OK, session cookie"]
         A3["POST /verify-email/resend<br/>Returns: 200 OK, no body"]
-        A4["POST /login<br/>Returns: 200 OK, session cookie"]
-        A5["GET /google<br/>Returns: 302 Found, redirect to Google OAuth"]
-        A6["POST /password-reset/request<br/>Returns: 200 OK, no body"]
+        A4["POST /login<br/>Returns: 200 OK, message and session cookie"]
+        A5["GET /google<br/>Returns: 302 Found, redirect to /oidc/google/login"]
+        A6["POST /password-reset/request<br/>Returns: 200 OK, generic confirmation message"]
         A7["POST /password-reset/confirm<br/>Returns: 200 OK, session cookie"]
-        A8["POST /logout<br/>Returns: 200 OK, cleared session cookie"]
+        A8["POST /logout<br/>Returns: 200 OK, message and cleared current session cookie"]
     end
 
     subgraph Recipe[Recipe — /recipe]
-        R1["POST /extract<br/>Returns: RecipeDTO"]
-        R2["GET /{id}<br/>Returns: RecipeDTO"]
-        R3["POST /<br/>Returns: RecipeDTO"]
-        R4["PUT /{id}<br/>Returns: RecipeDTO"]
-        R5["GET /search<br/>Returns: RecipeFeedPage"]
-        R6["POST /{id}/like<br/>Returns: LikeStatusDTO"]
-        R7["DELETE /{id}/like<br/>Returns: LikeStatusDTO"]
-        R8["POST /{id}/made<br/>Returns: MadeStatusDTO"]
+        R1["POST /<br/>Returns: 201 Created, recipeId of draft"]
+        R2["GET /{id}<br/>Returns: 200 OK, RecipeDTO"]
+        R3["POST /{id}/images/presign<br/>Returns: 200 OK, array of upload grants"]
+        R4["PUT /{id}<br/>Returns: 200 OK, new version"]
+        R5["GET /search<br/>Returns: 200 OK, array of RecipeFeedItem and optional X-Next-Cursor header"]
+        R6["POST /{id}/like<br/>Returns: 200 OK, message"]
+        R7["DELETE /{id}/like<br/>Returns: 200 OK, message"]
+        R8["POST /{id}/made<br/>Returns: 200 OK, message"]
         R9["DELETE /{id}<br/>Returns: 204 No Content"]
-        R10["PATCH /{id}/private<br/>Returns: 200 OK, no body"]
+        R10["PATCH /{id}/private<br/>Returns: 200 OK, message"]
+        R11["POST /{id}/complete<br/>Returns: 204 No Content"]
     end
 
     subgraph User[User — /user]
-        U1["GET /aboutme<br/>Returns: UserDTO"]
-        U2["PUT /password<br/>Returns: 200 OK, session cookie"]
+        U1["GET /aboutme<br/>Returns: 200 OK, UserDTO"]
+        U2["POST /password-reset/request<br/>Returns: 200 OK, no body"]
         U3["POST /delete<br/>Returns: 200 OK, no body"]
         U4["DELETE /delete<br/>Returns: 200 OK, no body"]
-        U5["GET /recipes/feed<br/>Returns: RecipeFeedPage"]
-        U6["GET /recipes/liked<br/>Returns: RecipeFeedPage"]
     end
 ```
 
-Endpoint paths are relative to their group prefix. `RecipeDTO` is the recipe response model; feed endpoints return a page of recipes.
+Endpoint paths are relative to their group prefix. See the [backend API documentation](rosemary-and-thyme-backend/README.md) for request bodies and response details.
 
 ## Recipe Models
 
 ```mermaid
 classDiagram
     class Recipe {
-        +UUID id
-        +UUID userId
+        +String id
+        +String userId
         +String userName
-        +Date createDate
-        +String name
+        +Date createdDate
+        +String title
         +String description
         +number likes
         +number timesMade
-        +boolean liked
+        +boolean likedByViewer
         +number portions
         +String cookTime
         +number difficulty
-        +String sideNotes
-        +Record~UUID, RecipeImage~ images
-        +Record~UUID, Ingredient~ ingredients
-        +Record~UUID, Instruction~ instructions
-        +UUID[] ingredientsOrder
-        +UUID[] instructionsOrder
-        +UUID[] heroImagesOrder
+        +String sideNote
+        +Record~String, RecipeImage~ images
+        +Record~String, Ingredient~ ingredients
+        +Record~String, Instruction~ instructions
+        +String[] ingredientsOrder
+        +String[] instructionsOrder
+        +String[] heroImagesOrder
         +boolean isPrivate
+        +boolean isDraft
+        +number version
     }
 
     class RecipeDTO {
-        +UUID id
-        +UUID userId
+        +String id
+        +String userId
         +String userName
-        +LocalDate createDate
-        +String name
+        +String createdDate
+        +String title
         +String description
-        +Long likes
-        +Long timesMade
-        +boolean liked
-        +Int portions
+        +Int likes
+        +Int timesMade
+        +Boolean likedByViewer
+        +Short portions
         +String cookTime
-        +Int difficulty
-        +String sideNotes
-        +Map~UUID, RecipeImageDTO~ images
-        +Map~UUID, IngredientDTO~ ingredients
-        +Map~UUID, InstructionDTO~ instructions
-        +List~UUID~ ingredientsOrder
-        +List~UUID~ instructionsOrder
-        +List~UUID~ heroImagesOrder
-        +boolean isPrivate
+        +Short difficulty
+        +String sideNote
+        +Map~String, String~ images
+        +Map~String, IngredientDTO~ ingredients
+        +Map~String, InstructionDTO~ instructions
+        +List~String~ ingredientsOrder
+        +List~String~ instructionsOrder
+        +List~String~ heroImagesOrder
+        +Boolean isPrivate
+        +Boolean isDraft
+        +Long version
     }
 
     class Ingredient {
-        +UUID id
+        +String id
         +String name
         +number amount
-        +String measuringUnit
     }
 
     class IngredientDTO {
-        +UUID id
+        +String id
         +String name
-        +BigDecimal amount
-        +String measuringUnit
+        +Double amount
     }
 
     class Instruction {
-        +UUID id
+        +String id
         +String text
-        +UUID[] images
+        +String[] images
     }
 
     class InstructionDTO {
-        +UUID id
+        +String id
         +String text
-        +List~UUID~ images
+        +List~String~ images
     }
 
     class RecipeImage {
-        +UUID id
-        +String url
-        +File blob
-        +String blobURL
-    }
-
-    class RecipeImageDTO {
-        +UUID id
-        +String url
+        +String id
+        +String? url
+        +Blob? fileBlob
+        +String? previewURL
     }
 
     Recipe "1" *-- "*" Ingredient : ingredients
@@ -158,6 +154,7 @@ classDiagram
     Recipe "1" *-- "*" RecipeImage : images
     RecipeDTO "1" *-- "*" IngredientDTO : ingredients
     RecipeDTO "1" *-- "*" InstructionDTO : instructions
-    RecipeDTO "1" *-- "*" RecipeImageDTO : images
-    Recipe .. RecipeDTO : equivalent data shape on frontend
+    Recipe .. RecipeDTO : normalized from the API response
 ```
+
+Write requests send image IDs in `imageIds`. The recipe detail response sends an `images` object keyed by those same IDs, with a temporary URL as each value. The frontend converts those URLs into `RecipeImage` records.
