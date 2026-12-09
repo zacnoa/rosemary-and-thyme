@@ -18,15 +18,15 @@ const searchInputLayout = "min-h-11 min-w-0 flex-1 rounded-md border border-fore
 export default function RecipesPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  let input: HTMLInputElement | undefined
 
   function query() {
     const value = params.q
     return Array.isArray(value) ? (value[0] ?? "") : (value ?? "")
   }
 
-  function submitSearch() {
-    const term = input?.value.trim() ?? ""
+  function submitSearch(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault()
+    const term = String(new FormData(event.currentTarget).get("q") ?? "").trim()
     const search = new URLSearchParams({ q: term })
     navigate(term ? `/recipes?${search}` : "/recipes")
   }
@@ -40,23 +40,20 @@ export default function RecipesPage() {
         <main class={searchPageLayout}>
           <h1 class={searchTitleText}>Search recipes</h1>
 
-          <div role="search">
+          <form action="/recipes" role="search" onSubmit={submitSearch}>
             <label for="recipe-search" class={searchLabelLayout}>Recipe name</label>
             <div class={searchControlsLayout}>
               <input
                 id="recipe-search"
-                ref={input}
+                name="q"
                 type="search"
                 value={query()}
                 maxlength={100}
                 class={searchInputLayout}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.isComposing) submitSearch()
-                }}
               />
-              <Button decoration={buttonDecoration} onClick={submitSearch}>Search</Button>
+              <Button type="submit" decoration={buttonDecoration}>Search</Button>
             </div>
-          </div>
+          </form>
 
           <SearchEngine query={query()} />
         </main>
