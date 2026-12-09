@@ -189,12 +189,14 @@ export function RecipeDate(props: { date: Date }) {
  * @param {object} props - Component props.
  * @param {JSX.Element} props.title - Title or title field in the upper-left slot.
  * @param {JSX.Element} props.stats - Recipe statistics in the upper-right slot.
+ * @param {string} props.authorName - Recipe owner's username shown above the description.
  * @param {JSX.Element} props.description - Description or description field in the lower-left slot.
  * @param {JSX.Element} props.datum - Creation date in the lower-right slot.
  */
 export default function RecipeHeaderLayout(props: {
   title: JSX.Element;
   stats: JSX.Element;
+  authorName: string;
   description: JSX.Element;
   datum: JSX.Element;
 }) {
@@ -211,7 +213,10 @@ export default function RecipeHeaderLayout(props: {
         <div class={[columnLayout, rightColumn, bottomBorder, "grid place-items-center px-1"]}>{props.stats}</div>
       </div>
       <div class={rowLayout}>
-        <div class={[columnLayout, leftColumn]}>{props.description}</div>
+        <div class={[columnLayout, leftColumn]}>
+          <p class="pt-1.5 pb-1 text-sm text-foreground3 wrap-anywhere sm:text-base">by {props.authorName}</p>
+          {props.description}
+        </div>
         <div class={[columnLayout, rightColumn]}>{props.datum}</div>
       </div>
     </header>

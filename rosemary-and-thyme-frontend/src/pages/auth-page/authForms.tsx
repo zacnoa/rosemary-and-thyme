@@ -24,6 +24,10 @@ function AuthEmailField(props: { email: string; setEmail: (email: string) => voi
   )
 }
 
+/**
+ * Collects credentials for sign-in or registration and delegates submission to the parent.
+ * Registration requires a username and reports a missing username through showError.
+ */
 export function AuthCredentialsForm(props: {
   mode: "login" | "register"
   email: string
@@ -105,6 +109,7 @@ export function AuthCredentialsForm(props: {
   )
 }
 
+/** Submits the account email for a password reset link. */
 export function AuthResetRequestForm(props: {
   email: string
   setEmail: (email: string) => void
@@ -129,6 +134,7 @@ export function AuthResetRequestForm(props: {
   )
 }
 
+/** Collects the verification code for the challenge held by the parent. */
 export function AuthVerificationForm(props: {
   pending: boolean
   verifying: boolean
@@ -163,6 +169,7 @@ export function AuthVerificationForm(props: {
   )
 }
 
+/** Collects a replacement password for the reset token held by the parent. */
 export function AuthNewPasswordForm(props: {
   pending: boolean
   submit: (password: string) => void

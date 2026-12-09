@@ -3,6 +3,7 @@ import { DockContext, DockModule } from "../dockContext"
 import DockIcon from "../dockIcon"
 import { dockLinkLayout } from "../styles/dockStyles"
 
+/** Registers the Home panel with a link to the homepage. */
 export default function DockHome() {
   const { close } = useContext(DockContext)
 

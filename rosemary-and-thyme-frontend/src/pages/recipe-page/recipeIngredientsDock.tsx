@@ -4,6 +4,11 @@ import DockIcon from "../shared/dock-context/dockIcon"
 import { RecipeIngredients } from "./recipeInformation/recipeInformation"
 import type { IngredientDTO } from "./recipeStore"
 
+/**
+ * Registers the recipe's ingredient list in the dock using the viewer's selected portions.
+ *
+ * @param props.portionScale - Ratio of selected portions to the recipe's base portions.
+ */
 export default function RecipeIngredientsDock(props: {
   ingredients: Record<string, IngredientDTO>
   ingredientsOrder: string[]

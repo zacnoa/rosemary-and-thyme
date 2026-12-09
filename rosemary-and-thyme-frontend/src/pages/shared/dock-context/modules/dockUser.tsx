@@ -6,6 +6,10 @@ import { DockContext, DockModule } from "../dockContext"
 import DockIcon from "../dockIcon"
 import { dockButtonDecoration, dockLinkLayout } from "../styles/dockStyles"
 
+/**
+ * Registers the account panel using UserContext.
+ * Offers sign-in for guests and account details, dashboard, and session actions for signed-in users.
+ */
 export default function DockUser() {
   return (
     <DockModule

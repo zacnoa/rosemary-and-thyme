@@ -1,15 +1,26 @@
-import { createEffect, createUniqueId, For, onSettled, Show, useContext } from "solid-js"
+import { createEffect, createMemo, createUniqueId, For, onSettled, Show, useContext } from "solid-js"
 import Button from "../button"
 import styles from "./dock.module.css"
 import DockIcon from "./dockIcon"
 import { DockContext, type DockPanel } from "./dockState"
 import { dockButtonDecoration } from "./styles/dockStyles"
 
+/** Renders registered entries and resolves the selected panel from DockContext. */
 export default function Dock() {
-  const { panels, activePanel, visiblePanel, togglePanel, close, finishClose } = useContext(DockContext)
+  const { dock, togglePanel, close, finishClose } = useContext(DockContext)
   const panelId = createUniqueId()
   let dockElement: HTMLDivElement | undefined
   let trigger: HTMLButtonElement | undefined
+
+  const activePanel = createMemo(() => {
+    const { panels, selection } = dock()
+    return selection ? panels.find((panel): panel is DockPanel => panel.id === selection.id && "render" in panel) : undefined
+  })
+
+  function isExpanded(id: string) {
+    const { selection } = dock()
+    return selection?.id === id && !selection.closing
+  }
 
   function closePanel() {
     close()
@@ -18,7 +29,8 @@ export default function Dock() {
 
   onSettled(() => {
     function handleEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape" || !activePanel()) return
+      const { selection } = dock()
+      if (event.key !== "Escape" || !selection || selection.closing) return
 
       if (dockElement?.contains(document.activeElement)) closePanel()
       else close()
@@ -29,21 +41,29 @@ export default function Dock() {
   })
 
   return (
-    <Show when={panels().length > 0}>
+    <Show when={dock().panels.length > 0}>
       <div
         ref={dockElement}
         class="pointer-events-none fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-sm flex-col-reverse items-center gap-2"
       >
         <nav aria-label="Dock" class="pointer-events-auto relative z-10 flex gap-1 rounded-xl border border-background/35 bg-foreground2 p-1.5 text-background">
-          <For each={panels()}>
-            {panel => (
+          <For each={dock().panels}>
+            {panel => "href" in panel ? (
+              <a
+                href={panel.href}
+                class={`${dockButtonDecoration} inline-flex min-h-11 items-center rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2`}
+                onClick={close}
+              >
+                {panel.label}
+              </a>
+            ) : (
               <Button
                 square
                 decoration={`${dockButtonDecoration} border-transparent aria-expanded:border-background/35 aria-expanded:bg-background/15`}
                 aria-label={panel.label}
                 title={panel.label}
-                aria-expanded={activePanel()?.id === panel.id ? "true" : "false"}
-                aria-controls={activePanel()?.id === panel.id ? panelId : undefined}
+                aria-expanded={isExpanded(panel.id) ? "true" : "false"}
+                aria-controls={isExpanded(panel.id) ? panelId : undefined}
                 onClick={(event) => {
                   trigger = event.currentTarget
                   togglePanel(panel.id)
@@ -55,12 +75,12 @@ export default function Dock() {
           </For>
         </nav>
 
-        <Show when={visiblePanel()}>
+        <Show when={activePanel()}>
           {panel => (
             <DockPanelContent
               id={panelId}
               panel={panel()}
-              closing={activePanel() === null}
+              closing={dock().selection?.closing ?? false}
               close={closePanel}
               onClosed={finishClose}
             />
@@ -71,6 +91,10 @@ export default function Dock() {
   )
 }
 
+/**
+ * Reuses the panel shell when switching modules. On close, reverses the opening
+ * animation and calls onClosed when the closing run settles.
+ */
 function DockPanelContent(props: {
   id: string
   panel: DockPanel
@@ -80,15 +104,14 @@ function DockPanelContent(props: {
 }) {
   let section!: HTMLElement
   let heading!: HTMLHeadingElement
-  let reversing = false
-
   createEffect(() => props.closing ? null : props.panel.id, (id) => {
-    if (id) heading.focus()
+    if (!id) return
+    const focusTarget = section.querySelector<HTMLElement>("[data-dock-autofocus]") ?? heading
+    focusTarget.focus({ preventScroll: true })
   })
 
-  createEffect(() => props.closing, (closing) => {
-    if (closing === reversing) return
-    reversing = closing
+  createEffect(() => props.closing, (closing, wasClosing) => {
+    if (closing === Boolean(wasClosing)) return
 
     const [panelAnimation] = section.getAnimations?.() ?? []
     if (!panelAnimation) {
@@ -100,7 +123,14 @@ function DockPanelContent(props: {
     for (const part of section.children) {
       for (const animation of part.getAnimations()) animation.reverse()
     }
-    if (closing) void panelAnimation.finished.then(props.onClosed, props.onClosed)
+    if (!closing) return
+
+    let stillClosing = true
+    const finish = () => {
+      if (stillClosing) props.onClosed()
+    }
+    void panelAnimation.finished.then(finish, finish)
+    return () => { stillClosing = false }
   })
 
   return (

@@ -1,4 +1,5 @@
-import { createStore} from "solid-js"
+import { createMemo, createSignal, createStore } from "solid-js"
+import { getRecipeSaveContent } from "./recipeSaveContent"
 
 export interface RecipeDTO {
   id: string,
@@ -53,6 +54,13 @@ export interface ImageDTO {
  */
 export function createRecipeStore(initialRecipe: RecipeDTO) {
   const [recipe, setRecipe] = createStore(initialRecipe)
+  const [savedContent, setSavedContent] = createSignal(JSON.stringify(getRecipeSaveContent(initialRecipe)))
+  const editContent = createMemo(() => JSON.stringify(getRecipeSaveContent(recipe)))
+
+  function markSaved(content: string, version: number) {
+    setRecipe(draft => { draft.version = version })
+    setSavedContent(content)
+  }
 
   /**
    * Updates the recipe title.
@@ -266,6 +274,9 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   }
   return {
     recipe,
+    savedContent,
+    editContent,
+    markSaved,
     setTitle,
     addHeroImage,
     removeHeroImage,

@@ -1,41 +1,36 @@
-import { createMemo, createSignal, onSettled, useContext, type ParentProps } from "solid-js"
+import { createSignal, onSettled, useContext, type ParentProps } from "solid-js"
 import Dock from "./dock"
-import { DockContext, type DockPanel } from "./dockState"
+import { DockContext, type DockEntry, type DockState } from "./dockState"
 
 export { DockContext } from "./dockState"
 
 /**
- * Provides panel registration and controls the active panel.
+ * Renders a route's dock and owns the registered entries and panel selection.
  *
- * @param props - Child content.
+ * @param props - Page content and the modules that should appear in its dock.
  * @returns The dock context provider and its children.
  */
 export default function DockProvider(props: ParentProps) {
-  const [dock, setDock] = createSignal<{
-    panels: ReadonlyMap<string, DockPanel>
-    selection: { id: string; closing: boolean } | null
-  }>({ panels: new Map(), selection: null })
-
-  const visiblePanel = createMemo(() => {
-    const { selection, panels } = dock()
-    return selection ? panels.get(selection.id) ?? null : null
-  })
-  const activePanel = createMemo(() => dock().selection?.closing ? null : visiblePanel())
-  const panelMap = createMemo(() => dock().panels)
-  const dockPanels = createMemo(() => Array.from(panelMap().values()))
+  const [dock, setDock] = createSignal<DockState>({ panels: [], selection: null })
 
   /**
    * Registers or replaces a panel by ID.
    *
-   * @param panel - Panel ID and JSX render function.
+   * @param panel - Panel or navigation entry.
+   * @returns A cleanup function that unregisters this entry.
    */
-  function registerPanel(panel: DockPanel) {
-    setDock(current => ({ ...current, panels: new Map(current.panels).set(panel.id, panel) }))
+  function registerPanel(panel: DockEntry) {
+    setDock(current => {
+      const index = current.panels.findIndex(registered => registered.id === panel.id)
+      const panels = [...current.panels]
+      if (index === -1) panels.push(panel)
+      else panels[index] = panel
+      return { ...current, panels }
+    })
     return () => {
       setDock(current => {
-        if (current.panels.get(panel.id) !== panel) return current
-        const panels = new Map(current.panels)
-        panels.delete(panel.id)
+        const panels = current.panels.filter(registered => registered !== panel)
+        if (panels.length === current.panels.length) return current
         const selection = current.selection?.id === panel.id ? null : current.selection
         return { panels, selection }
       })
@@ -49,13 +44,13 @@ export default function DockProvider(props: ParentProps) {
    */
   function togglePanel(id: string) {
     setDock(current => {
-      if (!current.panels.has(id)) return current
+      if (!current.panels.some(panel => panel.id === id && "render" in panel)) return current
       const closing = current.selection?.id === id && !current.selection.closing
       return { ...current, selection: { id, closing } }
     })
   }
 
-  /** Begins closing while keeping the panel available to render. */
+  /** Keeps the selected module available while the dock animates it out. */
   function close() {
     setDock(current => {
       const { selection } = current
@@ -69,7 +64,7 @@ export default function DockProvider(props: ParentProps) {
   }
 
   return (
-    <DockContext value={{ panels: dockPanels, activePanel, visiblePanel, registerPanel, togglePanel, close, finishClose }}>
+    <DockContext value={{ dock, registerPanel, togglePanel, close, finishClose }}>
       <div class="pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {props.children}
       </div>
@@ -78,8 +73,12 @@ export default function DockProvider(props: ParentProps) {
   )
 }
 
-/** Registers the declared module for as long as it is mounted inside its provider. */
-export function DockModule(props: DockPanel) {
+/**
+ * Registers the module with the nearest DockProvider until the module unmounts.
+ *
+ * @param props - Panel with icon and render callbacks, or a link with an href.
+ */
+export function DockModule(props: DockEntry) {
   const { registerPanel } = useContext(DockContext)
   onSettled(() => registerPanel(props))
   return null

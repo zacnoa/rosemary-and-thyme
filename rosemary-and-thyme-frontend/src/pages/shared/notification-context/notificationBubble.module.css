@@ -1,0 +1,33 @@
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: notification-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .exit {
+    animation: notification-exit 180ms ease-in-out both;
+  }
+}
+
+@keyframes notification-enter {
+  from {
+    clip-path: inset(0 100% 0 0 round 0.75rem);
+    transform: translateX(-0.5rem);
+  }
+
+  to {
+    clip-path: inset(0 round 0.75rem);
+    transform: translateX(0);
+  }
+}
+
+@keyframes notification-exit {
+  from {
+    clip-path: inset(0 round 0.75rem);
+    transform: translateX(0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 100% round 0.75rem);
+    transform: translateX(0.5rem);
+  }
+}

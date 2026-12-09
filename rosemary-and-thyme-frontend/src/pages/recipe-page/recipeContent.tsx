@@ -1,7 +1,7 @@
 import { createSignal, Show, useContext } from "solid-js"
 import { UserContext } from "../shared/user-context/userContext"
 import { NotificationContext } from "../shared/notification-context/notificationContext"
-import DockProvider from "../shared/dock-context/dockContext"
+import DockProvider, { DockModule } from "../shared/dock-context/dockContext"
 import DockHome from "../shared/dock-context/modules/dockHome"
 import DockSearch from "../shared/dock-context/modules/dockSearch"
 import DockUser from "../shared/dock-context/modules/dockUser"
@@ -26,7 +26,7 @@ export default function RecipeContent() {
 
   const { recipe, setLikes, setTimesMade } = useContext(RecipeContext)
   const user = useContext(UserContext)
-  const { notification, notify, dismiss } = useContext(NotificationContext)
+  const { notify, dismiss } = useContext(NotificationContext)
   const [selectedPortions, setSelectedPortions] = createSignal<number>()
   /** Returns the original portion count, clamped to at least one for scaling. */
   const basePortions = () => Math.max(1, recipe.portions)
@@ -91,6 +91,9 @@ export default function RecipeContent() {
       />
       <DockSearch />
       <DockUser />
+      <Show when={Boolean(user()) && user()?.id === recipe.userId}>
+        <DockModule id="edit-recipe" label="Edit" href={`/recipes/${encodeURIComponent(recipe.id)}/edit`} />
+      </Show>
       <article class={recipeContentLayout}>
         <RecipeHeader
           title={<RecipeTitle title={recipe.title} />}
@@ -104,10 +107,10 @@ export default function RecipeContent() {
               markMade={canMarkMade() ? () => updateReaction("made") : undefined}
             />
           }
+          authorName={recipe.userName}
           description={<RecipeDescription description={recipe.description} />}
           datum={<RecipeDate date={recipe.createdDate} />}
         />
-        <div role="status" class="empty:sr-only">{notification()?.message}</div>
         <Show when={recipe.heroImagesOrder.length > 0}>
           <section>
             <h2 class="sr-only">Recipe photos</h2>

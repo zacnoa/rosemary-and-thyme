@@ -5,6 +5,7 @@ import { DockContext, DockModule } from "../dockContext"
 import DockIcon from "../dockIcon"
 import { dockButtonDecoration } from "../styles/dockStyles"
 
+/** Registers a search panel that opens the recipe list with the submitted q parameter. */
 export default function DockSearch() {
   return (
     <DockModule
@@ -35,6 +36,7 @@ function DockSearchForm() {
       <div class="flex flex-wrap gap-2">
         <input
           id="dock-recipe-search"
+          data-dock-autofocus=""
           name="q"
           type="search"
           maxlength={100}

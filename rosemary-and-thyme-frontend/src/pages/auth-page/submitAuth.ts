@@ -19,6 +19,10 @@ type AuthResult =
   | { kind: "reset-requested" }
   | { kind: "error"; message: string }
 
+/**
+ * Handles an auth operation through the Kotlin API.
+ * For Google sign-in, returns the Kotlin route URL for the browser to open.
+ */
 export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
   "use server"
 

@@ -43,6 +43,7 @@ export default function RecipeEdit() {
         <RecipeHeaderLayout
           title={<RecipeTitleEdit title={recipe.title} setTitle={setTitle} />}
           stats={<RecipeStats likes={recipe.likes} timesMade={recipe.timesMade} />}
+          authorName={recipe.userName}
           description={<RecipeDescriptionEdit description={recipe.description} setDescription={setDescription} />}
           datum={<RecipeDate date={recipe.createdDate} />}
         />

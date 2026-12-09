@@ -17,6 +17,12 @@ const authHeadings = {
   reset: "Set a new password",
 }
 
+/**
+ * Coordinates sign-in, registration, email verification, and password reset forms.
+ * Stores the verification challenge in session storage so it can survive a reload.
+ *
+ * @param props.resetToken - Token supplied by the reset route. An empty string shows a missing-token message.
+ */
 export default function AuthPage(props: { resetToken?: string }) {
   const [mode, setMode] = createSignal<AuthMode>("login")
   const screen = () => props.resetToken === undefined ? mode() : "reset"
