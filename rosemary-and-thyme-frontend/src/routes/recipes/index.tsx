@@ -2,6 +2,11 @@ import { useNavigate, useSearchParams } from "@solidjs/router"
 import { buttonDecoration } from "../../pages/recipe-page/recipeStyles"
 import Button from "../../pages/shared/button"
 import SearchEngine from "../../pages/shared/searchEngine/searchEngine"
+import DockProvider from "../../pages/shared/dock-context/dockContext"
+import DockHome from "../../pages/shared/dock-context/modules/dockHome"
+import DockSearch from "../../pages/shared/dock-context/modules/dockSearch"
+import DockUser from "../../pages/shared/dock-context/modules/dockUser"
+import UserProvider from "../../pages/shared/user-context/userContext"
 
 const searchPageLayout = "mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:py-10"
 const searchTitleText = "text-3xl font-semibold"
@@ -27,28 +32,35 @@ export default function RecipesPage() {
   }
 
   return (
-    <main class={searchPageLayout}>
-      <h1 class={searchTitleText}>Search recipes</h1>
+    <UserProvider>
+      <DockProvider>
+        <DockHome />
+        <DockSearch />
+        <DockUser />
+        <main class={searchPageLayout}>
+          <h1 class={searchTitleText}>Search recipes</h1>
 
-      <div role="search">
-        <label for="recipe-search" class={searchLabelLayout}>Recipe name</label>
-        <div class={searchControlsLayout}>
-          <input
-            id="recipe-search"
-            ref={input}
-            type="search"
-            value={query()}
-            maxlength={100}
-            class={searchInputLayout}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.isComposing) submitSearch()
-            }}
-          />
-          <Button decoration={buttonDecoration} onClick={submitSearch}>Search</Button>
-        </div>
-      </div>
+          <div role="search">
+            <label for="recipe-search" class={searchLabelLayout}>Recipe name</label>
+            <div class={searchControlsLayout}>
+              <input
+                id="recipe-search"
+                ref={input}
+                type="search"
+                value={query()}
+                maxlength={100}
+                class={searchInputLayout}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.isComposing) submitSearch()
+                }}
+              />
+              <Button decoration={buttonDecoration} onClick={submitSearch}>Search</Button>
+            </div>
+          </div>
 
-      <SearchEngine query={query()} />
-    </main>
+          <SearchEngine query={query()} />
+        </main>
+      </DockProvider>
+    </UserProvider>
   )
 }

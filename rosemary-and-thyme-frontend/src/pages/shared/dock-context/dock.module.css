@@ -1,0 +1,30 @@
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    --panel-enter-duration: 240ms;
+    animation: panel-enter var(--panel-enter-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .panel > * {
+    animation: panel-content-enter var(--panel-enter-duration) ease-out both;
+  }
+}
+
+@keyframes panel-content-enter {
+  0%, 18% {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    clip-path: inset(86% 32% 0 round 0.75rem);
+    opacity: 0.65;
+    transform: translateY(1rem);
+  }
+
+  to {
+    clip-path: inset(0 round 0.75rem);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

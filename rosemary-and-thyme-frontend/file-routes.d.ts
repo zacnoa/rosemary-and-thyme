@@ -47,6 +47,18 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/auth/reset-password";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/auth/reset-password"), Extract<"default", keyof typeof import("./src/routes/auth/reset-password")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/dashboard/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/dashboard/index"), Extract<"default", keyof typeof import("./src/routes/dashboard/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/index"), Extract<"default", keyof typeof import("./src/routes/index")>>>;
@@ -108,6 +120,14 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/dashboard/";
+      id: "/dashboard/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/dashboard/index"), Extract<"default", keyof typeof import("./src/routes/dashboard/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/recipes/:id/";
       id: "/recipes/:id/";
       page: true;
@@ -120,6 +140,14 @@ declare module "virtual:file-routes" {
       id: "/recipes/:id/edit";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/[id]/edit"), Extract<"default", keyof typeof import("./src/routes/recipes/[id]/edit")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/auth/reset-password";
+      id: "/auth/reset-password";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/auth/reset-password"), Extract<"default", keyof typeof import("./src/routes/auth/reset-password")>>>;
       $$route?: undefined;
       children?: undefined;
     }

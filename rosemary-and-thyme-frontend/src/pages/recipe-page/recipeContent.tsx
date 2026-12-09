@@ -1,6 +1,10 @@
 import { createSignal, Show, useContext } from "solid-js"
 import { UserContext } from "../shared/user-context/userContext"
 import { NotificationContext } from "../shared/notification-context/notificationContext"
+import DockProvider from "../shared/dock-context/dockContext"
+import DockHome from "../shared/dock-context/modules/dockHome"
+import DockSearch from "../shared/dock-context/modules/dockSearch"
+import DockUser from "../shared/dock-context/modules/dockUser"
 import { RecipeContext } from "./recipeContext"
 import { recipeContentLayout } from "./recipeStyles"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
@@ -13,6 +17,7 @@ import RecipeImagesLayout, { RecipeImages } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructions } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotes } from "./recipeSideNotes/recipeSideNotes"
 import { updateRecipeReaction } from "./updateRecipeReaction"
+import RecipeIngredientsDock from "./recipeIngredientsDock"
 
 
 
@@ -76,71 +81,82 @@ export default function RecipeContent() {
   }
 
   return (
-    <article class={recipeContentLayout}>
-      <RecipeHeader
-        title={<RecipeTitle title={recipe.title} />}
-        stats={
-          <RecipeStats
-            likes={recipe.likes}
-            timesMade={recipe.timesMade}
-            liked={liked()}
-            pending={reactionPending()}
-            toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
-            markMade={canMarkMade() ? () => updateReaction("made") : undefined}
-          />
-        }
-        description={<RecipeDescription description={recipe.description} />}
-        datum={<RecipeDate date={recipe.createdDate} />}
+    <DockProvider>
+      <DockHome />
+      <RecipeIngredientsDock
+        ingredients={recipe.ingredients}
+        ingredientsOrder={recipe.ingredientsOrder}
+        portions={portions()}
+        portionScale={portions() / basePortions()}
       />
-      <div role="status" class="empty:sr-only">{notification()?.message}</div>
-      <Show when={recipe.heroImagesOrder.length > 0}>
-        <section>
-          <h2 class="sr-only">Recipe photos</h2>
-          <RecipeImagesLayout
-            variant="banner"
-            label="Recipe photos"
-            images={
-              <RecipeImages banner images={recipe.images} imageIds={recipe.heroImagesOrder} />
-            }
-          />
-        </section>
-      </Show>
-      <RecipeInformationLayout
-        ingredientsHeading={
-          <div class="flex flex-wrap items-center gap-x-3 sm:gap-y-2">
-            <h3 class="sm:flex sm:w-full sm:items-center sm:gap-3 sm:after:-mr-2 sm:after:h-0.5 sm:after:flex-1 sm:after:bg-orange">
-              Ingredients
-            </h3>
-            <div class="ml-auto">
-              <RecipePortionSelector portions={portions()} setPortions={setSelectedPortions} />
+      <DockSearch />
+      <DockUser />
+      <article class={recipeContentLayout}>
+        <RecipeHeader
+          title={<RecipeTitle title={recipe.title} />}
+          stats={
+            <RecipeStats
+              likes={recipe.likes}
+              timesMade={recipe.timesMade}
+              liked={liked()}
+              pending={reactionPending()}
+              toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
+              markMade={canMarkMade() ? () => updateReaction("made") : undefined}
+            />
+          }
+          description={<RecipeDescription description={recipe.description} />}
+          datum={<RecipeDate date={recipe.createdDate} />}
+        />
+        <div role="status" class="empty:sr-only">{notification()?.message}</div>
+        <Show when={recipe.heroImagesOrder.length > 0}>
+          <section>
+            <h2 class="sr-only">Recipe photos</h2>
+            <RecipeImagesLayout
+              variant="banner"
+              label="Recipe photos"
+              images={
+                <RecipeImages banner images={recipe.images} imageIds={recipe.heroImagesOrder} />
+              }
+            />
+          </section>
+        </Show>
+        <RecipeInformationLayout
+          ingredientsHeading={
+            <div class="flex flex-wrap items-center gap-x-3 sm:gap-y-2">
+              <h3 class="sm:flex sm:w-full sm:items-center sm:gap-3 sm:after:-mr-2 sm:after:h-0.5 sm:after:flex-1 sm:after:bg-orange">
+                Ingredients
+              </h3>
+              <div class="ml-auto">
+                <RecipePortionSelector portions={portions()} setPortions={setSelectedPortions} />
+              </div>
             </div>
-          </div>
-        }
-        ingredients={
-          <RecipeIngredients
-            ingredients={recipe.ingredients}
-            ingredientsOrder={recipe.ingredientsOrder}
-            portionScale={portions() / basePortions()}
-          />
-        }
-        information={
-          <RecipeInformation
-            cookTime={recipe.cookTime}
-            difficulty={recipe.difficulty}
-          />
-        }
-      />
-      <RecipeInstructionsLayout
-        instructions={
-          <RecipeInstructions
-            instructions={recipe.instructions}
-            instructionsOrder={recipe.instructionsOrder}
-            images={recipe.images}
-          />
-        }
-      />
-      <RecipeSideNotesLayout notes={<RecipeSideNotes text={recipe.sideNote} />} />
-    </article>
+          }
+          ingredients={
+            <RecipeIngredients
+              ingredients={recipe.ingredients}
+              ingredientsOrder={recipe.ingredientsOrder}
+              portionScale={portions() / basePortions()}
+            />
+          }
+          information={
+            <RecipeInformation
+              cookTime={recipe.cookTime}
+              difficulty={recipe.difficulty}
+            />
+          }
+        />
+        <RecipeInstructionsLayout
+          instructions={
+            <RecipeInstructions
+              instructions={recipe.instructions}
+              instructionsOrder={recipe.instructionsOrder}
+              images={recipe.images}
+            />
+          }
+        />
+        <RecipeSideNotesLayout notes={<RecipeSideNotes text={recipe.sideNote} />} />
+      </article>
+    </DockProvider>
   )
 
 }

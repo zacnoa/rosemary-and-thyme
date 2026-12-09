@@ -2,18 +2,21 @@ import type { StartRequestEvent } from "@solidjs/vite-plugin"
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
 
-type AuthRequest =
+export type AuthRequest =
   | { kind: "login"; email: string; password: string }
   | { kind: "google" }
   | { kind: "register"; email: string; password: string; username: string }
   | { kind: "verify-email"; verificationId: string; code: string }
   | { kind: "verify-email/resend"; verificationId: string }
+  | { kind: "password-reset/request"; email: string }
+  | { kind: "password-reset/confirm"; token: string; newPassword: string }
 
 type AuthResult =
   | { kind: "signed-in" }
   | { kind: "google-redirect"; url: string }
   | { kind: "verification"; verificationId: string; emailSent: boolean }
   | { kind: "resent" }
+  | { kind: "reset-requested" }
   | { kind: "error"; message: string }
 
 export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
@@ -30,7 +33,11 @@ export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
     return { kind: "google-redirect", url: new URL("/auth/google", apiUrl).href }
   }
 
-  if (kind !== "login" && kind !== "register" && kind !== "verify-email" && kind !== "verify-email/resend") {
+  if (
+    kind !== "login" && kind !== "register" &&
+    kind !== "verify-email" && kind !== "verify-email/resend" &&
+    kind !== "password-reset/request" && kind !== "password-reset/confirm"
+  ) {
     return genericError
   }
 
@@ -60,6 +67,9 @@ export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
       if (kind === "verify-email" && response.status === 400) {
         return { kind: "error", message: "That code is incorrect or has expired. Check it or request a new one." }
       }
+      if (kind === "password-reset/confirm" && response.status === 400) {
+        return { kind: "error", message: "This reset link is invalid or has expired. Request a new link from the sign-in page." }
+      }
       return genericError
     }
 
@@ -71,6 +81,7 @@ export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
       return { kind: "verification", verificationId: result.verificationId, emailSent: result.emailSent }
     }
     if (kind === "verify-email/resend") return { kind: "resent" }
+    if (kind === "password-reset/request") return { kind: "reset-requested" }
 
     const cookies = response.headers.getSetCookie()
     if (cookies.length === 0) return genericError

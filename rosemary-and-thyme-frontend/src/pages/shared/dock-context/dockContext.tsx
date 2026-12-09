@@ -1,17 +1,9 @@
-import type { JSX } from "@solidjs/web/jsx-runtime";
-import { createContext, createMemo, createSignal, type Accessor, type ParentProps } from "solid-js";
+import { createMemo, createSignal, onSettled, useContext, type ParentProps } from "solid-js"
+import Dock from "./dock"
+import { DockContext, type DockPanel } from "./dockState"
 
-interface DockPanel {
-  id: string,
-  render: () => JSX.Element
-}
+export { DockContext } from "./dockState"
 
-export const DockContext = createContext<{
-  activePanel: Accessor<DockPanel | null>,
-  registerPanel: (panel: DockPanel) => void,
-  togglePanel: (id: string) => void,
-  close: () => void
-}>()
 /**
  * Provides panel registration and controls the active panel.
  *
@@ -19,13 +11,18 @@ export const DockContext = createContext<{
  * @returns The dock context provider and its children.
  */
 export default function DockProvider(props: ParentProps) {
-  const [panels, setPanels] = createSignal<ReadonlyMap<string, DockPanel>>(new Map())
-  const [activePanelId, setActivePanelId] = createSignal<string | null>(null)
+  const [dock, setDock] = createSignal<{
+    panels: ReadonlyMap<string, DockPanel>
+    selection: { id: string; closing: boolean } | null
+  }>({ panels: new Map(), selection: null })
 
-  const activePanel = createMemo(() => {
-    const id = activePanelId()
-    return id === null ? null : panels().get(id) ?? null
+  const visiblePanel = createMemo(() => {
+    const { selection, panels } = dock()
+    return selection ? panels.get(selection.id) ?? null : null
   })
+  const activePanel = createMemo(() => dock().selection?.closing ? null : visiblePanel())
+  const panelMap = createMemo(() => dock().panels)
+  const dockPanels = createMemo(() => Array.from(panelMap().values()))
 
   /**
    * Registers or replaces a panel by ID.
@@ -33,7 +30,16 @@ export default function DockProvider(props: ParentProps) {
    * @param panel - Panel ID and JSX render function.
    */
   function registerPanel(panel: DockPanel) {
-    setPanels(current => new Map(current).set(panel.id, panel))
+    setDock(current => ({ ...current, panels: new Map(current.panels).set(panel.id, panel) }))
+    return () => {
+      setDock(current => {
+        if (current.panels.get(panel.id) !== panel) return current
+        const panels = new Map(current.panels)
+        panels.delete(panel.id)
+        const selection = current.selection?.id === panel.id ? null : current.selection
+        return { panels, selection }
+      })
+    }
   }
 
   /**
@@ -42,17 +48,39 @@ export default function DockProvider(props: ParentProps) {
    * @param id - Panel identifier.
    */
   function togglePanel(id: string) {
-    setActivePanelId(current => (current === id ? null : id))
+    setDock(current => {
+      if (!current.panels.has(id)) return current
+      const closing = current.selection?.id === id && !current.selection.closing
+      return { ...current, selection: { id, closing } }
+    })
   }
 
-  /** Clears the active panel. */
+  /** Begins closing while keeping the panel available to render. */
   function close() {
-    setActivePanelId(null)
+    setDock(current => {
+      const { selection } = current
+      if (!selection || selection.closing) return current
+      return { ...current, selection: { ...selection, closing: true } }
+    })
+  }
+
+  function finishClose() {
+    setDock(current => current.selection?.closing ? { ...current, selection: null } : current)
   }
 
   return (
-    <DockContext value={{ activePanel, registerPanel, togglePanel, close }}>
-      {props.children}
+    <DockContext value={{ panels: dockPanels, activePanel, visiblePanel, registerPanel, togglePanel, close, finishClose }}>
+      <div class="pb-[calc(5rem+env(safe-area-inset-bottom))]">
+        {props.children}
+      </div>
+      <Dock />
     </DockContext>
   )
+}
+
+/** Registers the declared module for as long as it is mounted inside its provider. */
+export function DockModule(props: DockPanel) {
+  const { registerPanel } = useContext(DockContext)
+  onSettled(() => registerPanel(props))
+  return null
 }

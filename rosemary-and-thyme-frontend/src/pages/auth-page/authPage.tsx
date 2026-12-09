@@ -1,32 +1,42 @@
-import { createSignal, flush, onSettled, Show } from "solid-js"
+import { createSignal, flush, Match, onSettled, Show, Switch } from "solid-js"
 import Button from "../shared/button"
+import { AuthCredentialsForm, AuthNewPasswordForm, AuthResetRequestForm, AuthVerificationForm } from "./authForms"
 import styles from "./authPage.module.css"
-import { submitAuth } from "./submitAuth"
+import { authSecondaryButtonDecoration } from "./styles/authFormStyles"
+import { submitAuth, type AuthRequest } from "./submitAuth"
 
 const verificationStorageKey = "rosemary-and-thyme:email-verification"
 type AuthOperation = "submit" | "resend" | "google"
+type AuthMode = "login" | "register" | "verify" | "forgot"
 
-export default function AuthPage() {
-  const [mode, setMode] = createSignal<"login" | "register" | "verify">("login")
-  const [showPassword, setShowPassword] = createSignal(false)
+const authHeadings = {
+  login: "Sign in",
+  register: "Create an account",
+  verify: "Verify your email",
+  forgot: "Reset your password",
+  reset: "Set a new password",
+}
+
+export default function AuthPage(props: { resetToken?: string }) {
+  const [mode, setMode] = createSignal<AuthMode>("login")
+  const screen = () => props.resetToken === undefined ? mode() : "reset"
+  const [email, setEmail] = createSignal("")
   const [verification, setVerification] = createSignal<{ id: string; email: string }>()
   const [pending, setPending] = createSignal<AuthOperation>()
   const [error, setError] = createSignal("")
   const [status, setStatus] = createSignal("")
   let heading!: HTMLHeadingElement
-  let password!: HTMLInputElement
   let committing = false
 
   const linkStyle = "inline-flex min-h-11 items-center rounded-sm text-lg font-semibold text-light-orange underline decoration-light-orange/60 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 md:text-xl"
-  const inputStyle = "block min-h-12 w-full rounded-md border border-foreground/45 bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-  const primaryStyle = "w-full justify-center border-transparent bg-green font-semibold text-[#161f17] hover:bg-green/85 active:bg-green/75 disabled:cursor-wait disabled:opacity-65"
-  const secondaryStyle = "justify-center border-transparent px-2 underline decoration-foreground/50 underline-offset-4 hover:text-foreground2 disabled:opacity-65"
 
   onSettled(() => {
+    if (props.resetToken !== undefined) return
     try {
       const saved = JSON.parse(sessionStorage.getItem(verificationStorageKey) ?? "null")
       if (typeof saved?.id === "string" && typeof saved.email === "string") {
         setVerification({ id: saved.id, email: saved.email })
+        setEmail(saved.email)
         setMode("verify")
       }
     } catch {
@@ -34,10 +44,8 @@ export default function AuthPage() {
     }
   })
 
-  function changeMode(next: "login" | "register" | "verify") {
-    if (mode() !== "verify") password.value = ""
+  function changeMode(next: AuthMode) {
     setMode(next)
-    setShowPassword(false)
     setError("")
     setStatus("")
     flush()
@@ -54,7 +62,7 @@ export default function AuthPage() {
     }
   }
 
-  async function send(request: Parameters<typeof submitAuth>[0], operation: AuthOperation) {
+  async function send(request: AuthRequest, operation: AuthOperation = "submit") {
     if (committing) return
     committing = true
     setPending(operation)
@@ -69,7 +77,8 @@ export default function AuthPage() {
           break
         case "signed-in":
           rememberVerification()
-          window.location.assign("/recipes")
+          if (request.kind === "password-reset/confirm") window.location.replace("/recipes")
+          else window.location.assign("/recipes")
           break
         case "google-redirect":
           window.location.assign(result.url)
@@ -77,11 +86,15 @@ export default function AuthPage() {
         case "verification":
           if (request.kind !== "register") break
           rememberVerification({ id: result.verificationId, email: request.email })
+          setEmail(request.email)
           changeMode("verify")
           if (!result.emailSent) setError("We couldn’t send your code. Request a new one below.")
           break
         case "resent":
           setStatus("A new code is on its way. Use the latest email.")
+          break
+        case "reset-requested":
+          setStatus("If an account exists for that email address, we’ll send a reset link.")
           break
       }
     } catch {
@@ -92,35 +105,19 @@ export default function AuthPage() {
     }
   }
 
-  function submitCredentials(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const email = String(fields.get("email") ?? "").trim()
-    const passwordValue = String(fields.get("password") ?? "")
-
-    if (mode() === "register") {
-      const username = String(fields.get("username") ?? "").trim()
-      if (!username) {
-        setError("Enter a username.")
-        return
-      }
-      void send({ kind: "register", email, password: passwordValue, username }, "submit")
-    } else {
-      void send({ kind: "login", email, password: passwordValue }, "submit")
-    }
-  }
-
-  function submitCode(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault()
+  function submitCode(code: string) {
     const challenge = verification()
-    if (!challenge) return
-    const code = String(new FormData(event.currentTarget).get("code") ?? "")
-    void send({ kind: "verify-email", verificationId: challenge.id, code }, "submit")
+    if (challenge) void send({ kind: "verify-email", verificationId: challenge.id, code })
   }
 
   function resendCode() {
     const challenge = verification()
     if (challenge) void send({ kind: "verify-email/resend", verificationId: challenge.id }, "resend")
+  }
+
+  function submitNewPassword(newPassword: string) {
+    const token = props.resetToken
+    if (token) void send({ kind: "password-reset/confirm", token, newPassword })
   }
 
   return (
@@ -140,84 +137,58 @@ export default function AuthPage() {
       <section class="grid min-w-0 items-center bg-background px-5 py-10 sm:px-10 md:py-12" aria-labelledby="auth-heading">
         <div class="mx-auto w-full max-w-[26rem]">
           <h1 id="auth-heading" ref={heading} tabindex={-1} class="text-4xl leading-tight tracking-tight text-foreground2">
-            {mode() === "verify" ? "Verify your email" : mode() === "login" ? "Sign in" : "Create an account"}
+            {authHeadings[screen()]}
           </h1>
           <p class="mt-2 mb-7 text-foreground3 wrap-anywhere">
-            {mode() === "verify"
-              ? <>Use the six-digit code for <strong class="text-foreground2">{verification()?.email}</strong>.</>
-              : mode() === "login"
-                ? "Open your personal recipe collection."
-                : "Start your own recipe collection."}
+            <Switch>
+              <Match when={screen() === "verify"}>Use the six-digit code for <strong class="text-foreground2">{verification()?.email}</strong>.</Match>
+              <Match when={screen() === "login"}>Open your personal recipe collection.</Match>
+              <Match when={screen() === "register"}>Start your own recipe collection.</Match>
+              <Match when={screen() === "forgot"}>Enter your account email to request a reset link.</Match>
+              <Match when={props.resetToken}>Choose a new password for your account.</Match>
+              <Match when={screen() === "reset"}>This reset link is missing a token. Request a new link from the sign-in page.</Match>
+            </Switch>
           </p>
 
-          <Show when={mode() === "verify"} fallback={
-            <form method="post" class="space-y-5" onSubmit={submitCredentials}>
-              <fieldset disabled={Boolean(pending())} class="min-w-0 space-y-4">
-                <label for="auth-email" class="block space-y-1.5">
-                  <span>Email address</span>
-                  <input id="auth-email" name="email" type="email" defaultValue={verification()?.email ?? ""} autocomplete="email" required class={inputStyle} />
-                </label>
-
-                <Show when={mode() === "register"}>
-                  <label for="auth-username" class="block space-y-1.5">
-                    <span>Username</span>
-                    <input id="auth-username" name="username" autocomplete="username" required class={inputStyle} />
-                  </label>
-                </Show>
-
-                <div class="space-y-1.5">
-                  <label for="auth-password" class="block">Password</label>
-                  <div class="relative">
-                    <input
-                      id="auth-password"
-                      ref={password}
-                      name="password"
-                      type={showPassword() ? "text" : "password"}
-                      autocomplete={mode() === "login" ? "current-password" : "new-password"}
-                      required
-                      class={[inputStyle, "pr-20"]}
-                    />
-                    <Button
-                      decoration={secondaryStyle}
-                      class="absolute inset-y-0.5 right-1 min-w-16"
-                      aria-label={showPassword() ? "Hide password" : "Show password"}
-                      aria-controls="auth-password"
-                      onClick={() => setShowPassword(!showPassword())}
-                    >
-                      {showPassword() ? "Hide" : "Show"}
-                    </Button>
-                  </div>
-                </div>
-              </fieldset>
-
-              <Button type="submit" decoration={primaryStyle} disabled={Boolean(pending())}>
-                {mode() === "login"
-                  ? pending() === "submit" ? "Signing in…" : "Sign in"
-                  : pending() ? "Creating account…" : "Create account"}
-              </Button>
-            </form>
-          }>
-            <form method="post" class="space-y-5" onSubmit={submitCode}>
-              <label for="auth-code" class="block space-y-1.5">
-                <span>Verification code</span>
-                <input
-                  id="auth-code"
-                  name="code"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  title="Six digits"
-                  maxlength={6}
-                  required
-                  disabled={Boolean(pending())}
-                  class={[inputStyle, "tabular-nums tracking-widest"]}
-                />
-              </label>
-              <Button type="submit" decoration={primaryStyle} disabled={Boolean(pending())}>
-                {pending() === "submit" ? "Verifying…" : "Verify email"}
-              </Button>
-            </form>
-          </Show>
+          <Switch>
+            <Match when={screen() === "login"}>
+              <AuthCredentialsForm
+                mode="login"
+                email={email()}
+                setEmail={setEmail}
+                pending={Boolean(pending())}
+                submitting={pending() === "submit"}
+                submit={send}
+                showError={setError}
+                openForgot={() => changeMode("forgot")}
+              />
+            </Match>
+            <Match when={screen() === "register"}>
+              <AuthCredentialsForm
+                mode="register"
+                email={email()}
+                setEmail={setEmail}
+                pending={Boolean(pending())}
+                submitting={pending() === "submit"}
+                submit={send}
+                showError={setError}
+              />
+            </Match>
+            <Match when={screen() === "forgot"}>
+              <AuthResetRequestForm
+                email={email()}
+                setEmail={setEmail}
+                pending={Boolean(pending())}
+                submit={(email) => void send({ kind: "password-reset/request", email })}
+              />
+            </Match>
+            <Match when={screen() === "verify"}>
+              <AuthVerificationForm pending={Boolean(pending())} verifying={pending() === "submit"} submit={submitCode} />
+            </Match>
+            <Match when={screen() === "reset" && props.resetToken}>
+              <AuthNewPasswordForm pending={Boolean(pending())} submit={submitNewPassword} showError={setError} />
+            </Match>
+          </Switch>
 
           <Show when={error()}>
             <p role="alert" class="mt-4 rounded-md border border-red bg-red/10 px-3 py-2">{error()}</p>
@@ -226,7 +197,7 @@ export default function AuthPage() {
             <p role="status" class="mt-4 rounded-md border border-green bg-green/10 px-3 py-2">{status()}</p>
           </Show>
 
-          <Show when={mode() === "login"}>
+          <Show when={screen() === "login"}>
             <Button
               class="mt-3"
               decoration="w-full justify-center gap-2.5 border-[#747775] bg-white font-[Arial,sans-serif] text-sm font-medium text-[#1f1f1f] hover:bg-[#f2f2f2] disabled:cursor-wait disabled:opacity-65"
@@ -239,23 +210,34 @@ export default function AuthPage() {
           </Show>
 
           <div class="mt-6 flex flex-wrap items-center gap-x-1 border-t border-foreground/20 pt-3 text-sm text-foreground3">
-            <Show when={mode() === "verify"} fallback={
-              <>
+            <Switch>
+              <Match when={screen() === "login" || screen() === "register"}>
                 <span>{mode() === "login" ? "New here?" : "Already have an account?"}</span>
-                <Button decoration={secondaryStyle} onClick={() => changeMode(mode() === "login" ? "register" : "login")} disabled={Boolean(pending())}>
+                <Button decoration={authSecondaryButtonDecoration} onClick={() => changeMode(mode() === "login" ? "register" : "login")} disabled={Boolean(pending())}>
                   {mode() === "login" ? "Create an account" : "Sign in"}
                 </Button>
-              </>
-            }>
-              <span>Need another code?</span>
-              <Button decoration={secondaryStyle} onClick={resendCode} disabled={Boolean(pending())}>
-                {pending() === "resend" ? "Sending…" : "Resend code"}
-              </Button>
-            </Show>
+              </Match>
+              <Match when={screen() === "verify"}>
+                <span>Need another code?</span>
+                <Button decoration={authSecondaryButtonDecoration} onClick={resendCode} disabled={Boolean(pending())}>
+                  {pending() === "resend" ? "Sending…" : "Resend code"}
+                </Button>
+              </Match>
+              <Match when={screen() === "forgot"}>
+                <Button decoration={authSecondaryButtonDecoration} onClick={() => changeMode("login")} disabled={Boolean(pending())}>
+                  Back to sign in
+                </Button>
+              </Match>
+              <Match when={screen() === "reset"}>
+                <a href="/auth" class="inline-flex min-h-11 items-center rounded-sm px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+                  Back to sign in
+                </a>
+              </Match>
+            </Switch>
           </div>
-          <Show when={verification()}>
+          <Show when={verification() && screen() !== "forgot" && screen() !== "reset"}>
             <Button
-              decoration={secondaryStyle}
+              decoration={authSecondaryButtonDecoration}
               class="-ml-2 text-sm"
               onClick={() => changeMode(mode() === "verify" ? "login" : "verify")}
               disabled={Boolean(pending())}
