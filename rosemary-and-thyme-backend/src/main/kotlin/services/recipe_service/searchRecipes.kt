@@ -42,7 +42,7 @@ fun recipeFeedCursorConditions(likes: Int, recipeId: UUID): List<Condition> =
     )
 
 /**
- * Searches published recipes by title with PostgreSQL's trigram similarity operator `%`.
+ * Searches published recipe titles by trigram similarity to a portion of the title.
  * The query includes public recipes and the viewer's own private recipes, then fetches one extra
  * matching row to determine whether another page exists.
  *
@@ -97,7 +97,7 @@ suspend fun RecipeService.searchRecipes(
                 } else {
                     RECIPES.IS_PRIVATE.eq(false).or(RECIPES.USER_ID.eq(viewerId))
                 },
-                DSL.condition("{0} % {1}", RECIPES.TITLE, DSL.`val`(query))
+                DSL.condition("{0} <% {1}", DSL.`val`(query), RECIPES.TITLE)
             )
             .groupBy(RECIPES.ID)
             .having(

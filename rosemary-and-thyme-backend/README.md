@@ -23,7 +23,7 @@ Synchronous database helpers such as `createSession` and `requestEmailVerificati
 
 ## Recipe search
 
-`GET /recipe/search?q=lasagna&limit=20` returns a JSON array of `RecipeFeedItem` objects. It matches published recipe titles using PostgreSQL's `pg_trgm` `%` operator and sorts matches by like count, then recipe ID, both descending.
+`GET /recipe/search?q=lasagna&limit=20` returns a JSON array of `RecipeFeedItem` objects. It matches published recipe titles using PostgreSQL's `pg_trgm` word-similarity operator `<%` and sorts matches by like count, then recipe ID, both descending.
 
 | Query parameter | Rules |
 |-----------------|-------|
