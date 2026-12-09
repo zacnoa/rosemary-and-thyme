@@ -42,7 +42,7 @@ export default function RecipeContent() {
    * @param {"like" | "made"} target - Counter to update. The like counter toggles the viewer's like.
    * @returns {Promise<void>} Resolves after processing the request or skipping an unavailable action.
    */
-  const updateReaction = async (target: "like" | "made") => {
+  const updateReaction = async (target: "like" | "made"): Promise<void> => {
     if (reactionInFlight || !(target === "like" ? canLike() : canMarkMade())) return
 
     reactionInFlight = true
