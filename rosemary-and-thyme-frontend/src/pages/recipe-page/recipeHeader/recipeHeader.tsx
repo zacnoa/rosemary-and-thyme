@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import CookingPotIcon from "../../../icons/CookingPotIcon";
 import HeartIcon from "../../../icons/HeartIcon";
-import { buttonDecoration, editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
+import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
 
 const headerEditFieldWrapper = "block p-2"
 
@@ -29,7 +29,7 @@ export function RecipeTitle(props: { title: string }) {
  * @param {number} props.count - Current total.
  * @param {boolean} [props.pending] - Disables the button while a request is pending.
  * @param {boolean} [props.pressed] - Pressed state for a toggle action.
- * @param {() => void} [props.onClick] - Runs the action. When omitted, the counter is read-only.
+ * @param {() => void} [props.onClick] - Runs the action when available.
  */
 function RecipeStat(props: {
   label: string
@@ -40,22 +40,22 @@ function RecipeStat(props: {
   pressed?: boolean
   onClick?: () => void
 }) {
-  const statLayout = "flex items-center gap-1"
-  const statButtonLayout = "max-w-full disabled:cursor-wait disabled:opacity-60"
+  const statSpacing = "gap-1! border-transparent px-1!"
+  const statButtonDecoration = "bg-transparent enabled:hover:text-foreground2 enabled:active:opacity-70 motion-safe:transition-[scale,opacity] motion-safe:enabled:active:scale-95"
 
   return (
     <>
       <dt class="sr-only">{props.label}</dt>
       <dd>
         <Show when={props.onClick} fallback={
-          <span class={statLayout}>
+          <span class={[statSpacing, "flex items-center border"]}>
             {props.icon}
             <span class="min-w-0 break-all">{props.count}</span>
           </span>
         }>
           <Button
-            decoration={buttonDecoration}
-            class={statButtonLayout}
+            decoration={statButtonDecoration}
+            class={`${statSpacing} max-w-full disabled:cursor-wait disabled:opacity-60`}
             aria-label={`${props.actionLabel} (${props.count})`}
             aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
             disabled={props.pending}

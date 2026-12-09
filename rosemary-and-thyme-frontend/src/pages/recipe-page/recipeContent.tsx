@@ -43,6 +43,11 @@ export default function RecipeContent() {
    * @returns {Promise<void>} Resolves after processing the request or skipping an unavailable action.
    */
   const updateReaction = async (target: "like" | "made"): Promise<void> => {
+    if (target === "like" && user() === null) {
+      notify({ message: "Sign in to like this recipe.", severity: "info", miliseconds: 5000 })
+      return
+    }
+
     if (reactionInFlight || !(target === "like" ? canLike() : canMarkMade())) return
 
     reactionInFlight = true
@@ -80,7 +85,7 @@ export default function RecipeContent() {
             timesMade={recipe.timesMade}
             liked={liked()}
             pending={reactionPending()}
-            toggleLike={canLike() ? () => updateReaction("like") : undefined}
+            toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
             markMade={canMarkMade() ? () => updateReaction("made") : undefined}
           />
         }
