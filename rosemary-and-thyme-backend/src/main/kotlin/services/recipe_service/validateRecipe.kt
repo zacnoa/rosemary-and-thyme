@@ -78,7 +78,7 @@ private fun validateRecipeData(
     heroImagesOrder: List<String>
 ): List<String> {
     val messages = mutableListOf<String>()
-    val instructionImageIds = instructions.values.flatMap { instruction -> instruction.images }
+    val instructionImageIds = instructions.values.flatMapTo(mutableSetOf()) { instruction -> instruction.images }
 
     if (title.isEmpty()) {
         messages.add("Title should not be empty")
@@ -165,6 +165,10 @@ private fun validateRecipeData(
 
     if (!imageIds.containsAll(instructionImageIds)) {
         messages.add("Instructions may reference only images belonging to the recipe")
+    }
+
+    if (heroImagesOrder.any { it in instructionImageIds }) {
+        messages.add("An image cannot appear in both the recipe gallery and an instruction")
     }
 
     return messages

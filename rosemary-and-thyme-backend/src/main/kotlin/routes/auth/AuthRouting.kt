@@ -4,7 +4,6 @@ import com.resend.core.exception.ResendException
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -16,8 +15,11 @@ import rosemary_and_thyme.services.auth_service.registerUser
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
+import io.ktor.server.sessions.clear
+import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
+import rosemary_and_thyme.models.auth.UserSession
 import rosemary_and_thyme.models.requests.LoginRequest
 import rosemary_and_thyme.models.requests.PasswordResetRequest
 import rosemary_and_thyme.models.requests.ConfirmPasswordResetRequest
@@ -29,7 +31,6 @@ import rosemary_and_thyme.services.auth_service.resendEmailVerification
 import rosemary_and_thyme.services.auth_service.confirmEmailVerification
 import rosemary_and_thyme.services.auth_service.requestPasswordReset
 import rosemary_and_thyme.services.auth_service.confirmPasswordReset
-import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.auth_service.loginUser
 import rosemary_and_thyme.services.auth_service.logoutUser
 import rosemary_and_thyme.services.email_service.sendVerificationEmail
@@ -111,8 +112,9 @@ fun Route.authRoutes() {
         authenticate("auth-session") {
 
             post("/logout") {
-                val userPrincipal = checkNotNull(call.principal<UserPrincipal>())
-                Service.authService.logoutUser(userPrincipal.id)
+                val session = checkNotNull(call.sessions.get<UserSession>())
+                Service.authService.logoutUser(session.cookie)
+                call.sessions.clear<UserSession>()
                 call.respond(status = HttpStatusCode.OK, message = "You are succesfully logged out")
             }
         }

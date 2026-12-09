@@ -1,5 +1,7 @@
 # backend
 
+Follow [STYLES.md](STYLES.md) for backend code conventions.
+
 This project was created using the [Ktor Project Generator](https://start.ktor.io).
 
 Here are some useful links to get you started:
@@ -37,17 +39,17 @@ The response includes `X-Next-Cursor` only when there is another page. The curso
 
 ### Recipe images
 
-When a recipe has images, the search response includes its first `imageId` and an `imageUrl`. `GET /recipe/{id}` returns `imageIds` as an object that maps each image ID to its own signed Worker URL:
+When a recipe has images, the search response includes its first `imageId` and an `imageUrl`. In `GET /recipe/{id}`, the `images` object maps each image ID to its own signed Worker URL:
 
 ```json
 {
-  "imageIds": {
+  "images": {
     "74668f2a-45f0-4328-9f7d-1d234567890a": "https://rosemary-and-thyme.com/recipe-images/{userId}/{recipeId}/74668f2a-45f0-4328-9f7d-1d234567890a?token={jwt}"
   }
 }
 ```
 
-The image ID remains the stable identifier used by `heroImagesOrder` and instruction image references. The URL is temporary and is not stored in the database. Stored recipe content and recipe write requests still use an `imageIds` array. Set `RECIPE_MEDIA_WORKER_URL` to the Worker's HTTPS origin; it defaults to `https://rosemary-and-thyme.com`.
+Image IDs are the stable references used by `heroImagesOrder` and `instructions[id].images`. Give gallery photos and instruction photos distinct IDs. A create or replace request with the same ID in both places receives `400 Bad Request` with problem type `problem/invalid-recipe`. Stored recipe content and recipe write requests use an `imageIds` array. Set `RECIPE_MEDIA_WORKER_URL` to the Worker's HTTPS origin. It defaults to `https://rosemary-and-thyme.com`.
 
 Both search and detail URLs have the path `/recipe-images/{userId}/{recipeId}/{imageId}?token=…`. Each token expires after 15 minutes and contains `userId`, `recipeId`, and `imageId`. The Worker verifies the RS256 signature, issuer `rosemary_and_thyme`, audience `rosemary_and_thyme_worker`, expiration, and exact match of all three claims to the path before reading the image. The detail endpoint checks recipe visibility before issuing URLs. A private recipe or draft is visible only to its authenticated owner; other viewers receive `404 Not Found`. The detail endpoint no longer issues a media cookie. Exclude the `token` query parameter from request logs.
 
@@ -67,6 +69,8 @@ The backend derives deleted and new image IDs from the saved recipe and the requ
 The response contains an upload grant for each image not already in R2. Each grant includes `imageId`, `uploadUrl`, and `headers`. Send the raw PNG file as the body of a `PUT` to `uploadUrl`, using the returned `Content-Type: image/png` and `If-None-Match: *` headers. The browser sets `Content-Length` from the file body. Other HTTP clients must send the same content length that was declared in `imageSizes`.
 
 Each URL expires after ten minutes and signs the exact file size, which must be between one byte and 10 MiB. The `If-None-Match` condition rejects writes while an object already exists at that key. If the object is deleted before the URL expires, the URL can create it again. Configure the R2 bucket's CORS rule to allow `PUT`, `Content-Type`, and `If-None-Match` from the application's origin.
+
+`POST /recipe` creates a draft and responds with `201 Created` and `{"recipeId":"…"}`. Once the draft's images have been uploaded, `POST /recipe/{id}/complete` verifies the expected uploads and publishes the recipe. A successful completion responds with `204 No Content`.
 
 ## Recipe updates
 
@@ -100,6 +104,10 @@ The six-digit code expires after five minutes. Confirming consumes it and starts
 ## Password reset
 
 `POST /auth/password-reset/request` returns `200 OK` with the same message for a missing account, a reset email accepted by the provider, or an email delivery failure. Invalid request bodies and invalid email input still receive their normal error responses. The authenticated `/user/password-reset/request` route retains its delivery error response.
+
+## Logout
+
+`POST /auth/logout` requires an active `user_session` cookie. It deletes the session represented by that cookie and returns `200 OK` with a confirmation message and a `Set-Cookie` header that clears the cookie. The user's other sessions remain active.
 
 ## Building & Running
 To build or run the project, use one of the following tasks:

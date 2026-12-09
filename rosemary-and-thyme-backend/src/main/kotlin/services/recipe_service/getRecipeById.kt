@@ -1,12 +1,10 @@
 package rosemary_and_thyme.services.recipe_service
 
-import kotlinx.serialization.json.Json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
 import rosemary_and_thyme.jooq.public.tables.references.RECIPE_LIKES
 import rosemary_and_thyme.models.exceptions.ResourceNotFoundException
-import rosemary_and_thyme.models.responses.RecipeContentDTO
 import rosemary_and_thyme.models.responses.RecipeDTO
 import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
@@ -19,8 +17,8 @@ import java.util.UUID
  *
  * @param id identifier of the requested recipe
  * @param userPrincipal authenticated viewer, or `null` for a guest
- * @return the matching recipe; `imageIds` initially maps each ID to itself, and the route replaces
- * those values with image-scoped Worker URLs before sending the response
+ * @return the matching recipe with placeholder values in `images` that the route replaces
+ * with image-scoped Worker URLs before responding
  * @throws ResourceNotFoundException if the recipe is missing, or private or a draft without viewer ownership
  */
 suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?): RecipeDTO =
@@ -38,7 +36,7 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                 }
             )
             .fetchOne()?.let { record ->
-                val content = Json.decodeFromString<RecipeContentDTO>(checkNotNull(record.get(RECIPES.CONTENT)).data())
+                val content = deserializeRecipeContent(checkNotNull(record.get(RECIPES.CONTENT)).data())
 
                 RecipeDTO(
                     id = record.get(RECIPES.ID).toString(),
@@ -60,11 +58,7 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                         RECIPE_LIKES,
                         RECIPE_LIKES.RECIPE_ID.eq(id).and(RECIPE_LIKES.USER_ID.eq(userPrincipal.id))
                     ),
-
-
-                    //here we map id to id because of the Map<String,String> type of imageIds.
-                    // Later we map it again but we  issue a jwt signed url for every imageId.
-                    images = content.imageIds.associateWith { id -> id },
+                    images = content.imageIds.associateWith { it },
                     ingredients = content.ingredients,
                     instructions = content.instructions,
                     ingredientsOrder = content.ingredientsOrder,
