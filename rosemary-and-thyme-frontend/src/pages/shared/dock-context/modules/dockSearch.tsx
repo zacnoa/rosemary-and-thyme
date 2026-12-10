@@ -1,6 +1,6 @@
-import { useNavigate, useSearchParams } from "@solidjs/router"
 import { useContext } from "solid-js"
 import Button from "../../button"
+import { recipeSearchPath, useRecipeSearch } from "../../searchEngine/useRecipeSearch"
 import { DockContext, DockModule } from "../dockContext"
 import DockIcon from "../dockIcon"
 import { dockButtonDecoration } from "../styles/dockStyles"
@@ -18,20 +18,11 @@ export default function DockSearch() {
 }
 
 function DockSearchForm() {
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
   const { close } = useContext(DockContext)
-
-  function search(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault()
-    const term = String(new FormData(event.currentTarget).get("q") ?? "").trim()
-    const query = new URLSearchParams({ q: term })
-    navigate(term ? `/recipes?${query}` : "/recipes")
-    close()
-  }
+  const { query, submitSearch } = useRecipeSearch(close)
 
   return (
-    <form action="/recipes" role="search" aria-label="Dock recipe search" class="space-y-2" onSubmit={search}>
+    <form action={recipeSearchPath} role="search" aria-label="Dock recipe search" class="space-y-2" onSubmit={submitSearch}>
       <label for="dock-recipe-search" class="block text-sm">Recipe name</label>
       <div class="flex flex-wrap gap-2">
         <input
@@ -40,7 +31,7 @@ function DockSearchForm() {
           name="q"
           type="search"
           maxlength={100}
-          defaultValue={typeof params.q === "string" ? params.q : ""}
+          defaultValue={query()}
           class="min-h-11 min-w-0 flex-1 rounded-md border border-background/55 bg-transparent px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
         />
         <Button type="submit" decoration={`${dockButtonDecoration} border-background/45`}>Search</Button>

@@ -1,17 +1,13 @@
 import { Errored, Loading, Show, useContext } from "solid-js"
 import DockProvider from "../../pages/shared/dock-context/dockContext"
-import DockHome from "../../pages/shared/dock-context/modules/dockHome"
-import DockSearch from "../../pages/shared/dock-context/modules/dockSearch"
-import DockUser from "../../pages/shared/dock-context/modules/dockUser"
+import DockNavigation from "../../pages/shared/dock-context/dockNavigation"
 import UserProvider, { UserContext } from "../../pages/shared/user-context/userContext"
 
 export default function DashboardRoute() {
   return (
     <UserProvider>
       <DockProvider>
-        <DockHome />
-        <DockSearch />
-        <DockUser />
+        <DockNavigation />
         <main class="mx-auto max-w-3xl space-y-4 px-4 py-8">
           <h1 class="text-3xl text-foreground2">Dashboard</h1>
           <Loading fallback={<p role="status">Loading dashboard…</p>}>

@@ -2,9 +2,7 @@ import { createSignal, Show, useContext } from "solid-js"
 import { UserContext } from "../shared/user-context/userContext"
 import { NotificationContext } from "../shared/notification-context/notificationContext"
 import DockProvider, { DockModule } from "../shared/dock-context/dockContext"
-import DockHome from "../shared/dock-context/modules/dockHome"
-import DockSearch from "../shared/dock-context/modules/dockSearch"
-import DockUser from "../shared/dock-context/modules/dockUser"
+import DockNavigation from "../shared/dock-context/dockNavigation"
 import { RecipeContext } from "./recipeContext"
 import { recipeContentLayout } from "./recipeStyles"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
@@ -48,8 +46,11 @@ export default function RecipeContent() {
    * @returns {Promise<void>} Resolves after processing the request or skipping an unavailable action.
    */
   const updateReaction = async (target: "like" | "made"): Promise<void> => {
-    if (target === "like" && user() === null) {
-      notify({ message: "Sign in to like this recipe.", severity: "info", miliseconds: 5000 })
+    if (user() === null) {
+      const message = target === "like"
+        ? "Sign in to like this recipe."
+        : "Sign in to mark this recipe as made."
+      notify({ message, severity: "info", miliseconds: 5000 })
       return
     }
 
@@ -69,8 +70,14 @@ export default function RecipeContent() {
         setTimesMade(recipe.timesMade + 1)
         notify({ message: "Marked as made.", severity: "info", miliseconds: 3000 })
       } else {
-        setLiked(reaction === "like")
-        setLikes(recipe.likes + (reaction === "like" ? 1 : -1))
+        const isLiked = reaction === "like"
+        setLiked(isLiked)
+        setLikes(recipe.likes + (isLiked ? 1 : -1))
+        notify({
+          message: isLiked ? "You liked this recipe." : "You unliked this recipe.",
+          severity: "info",
+          miliseconds: 3000,
+        })
       }
     } catch {
       notify({ message: "Could not confirm the update. Refresh the page before trying again.", severity: "error", miliseconds: 8000 })
@@ -82,15 +89,16 @@ export default function RecipeContent() {
 
   return (
     <DockProvider>
-      <DockHome />
-      <RecipeIngredientsDock
-        ingredients={recipe.ingredients}
-        ingredientsOrder={recipe.ingredientsOrder}
-        portions={portions()}
-        portionScale={portions() / basePortions()}
+      <DockNavigation
+        afterHome={
+          <RecipeIngredientsDock
+            ingredients={recipe.ingredients}
+            ingredientsOrder={recipe.ingredientsOrder}
+            portions={portions()}
+            portionScale={portions() / basePortions()}
+          />
+        }
       />
-      <DockSearch />
-      <DockUser />
       <Show when={Boolean(user()) && user()?.id === recipe.userId}>
         <DockModule id="edit-recipe" label="Edit" href={`/recipes/${encodeURIComponent(recipe.id)}/edit`} />
       </Show>
@@ -104,7 +112,7 @@ export default function RecipeContent() {
               liked={liked()}
               pending={reactionPending()}
               toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
-              markMade={canMarkMade() ? () => updateReaction("made") : undefined}
+              markMade={(user() === null && !recipe.isDraft) || canMarkMade() ? () => updateReaction("made") : undefined}
             />
           }
           authorName={recipe.userName}

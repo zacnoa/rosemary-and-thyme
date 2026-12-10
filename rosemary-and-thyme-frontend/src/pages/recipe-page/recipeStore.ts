@@ -1,5 +1,35 @@
-import { createMemo, createSignal, createStore } from "solid-js"
-import { getRecipeSaveContent } from "./recipeSaveContent"
+import { createMemo, createSignal, createStore, onCleanup } from "solid-js"
+import { getRecipeSaveContent, validateRecipeSaveContent, type RecipeSaveContent } from "./recipeSaveContent"
+import { putRecipe, requestRecipeImageUploads } from "./saveRecipe"
+
+const maxImageBytes = 10 * 1024 * 1024
+
+async function toPng(file: Blob) {
+  if (file.type === "image/png") return file
+
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement("canvas")
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext("2d")
+    if (!context) throw new Error("Could not encode image.")
+    context.drawImage(bitmap, 0, 0)
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(png => {
+        if (png) resolve(png)
+        else reject(new Error("Could not encode image."))
+      }, "image/png")
+    })
+  } finally {
+    bitmap.close()
+  }
+}
+
+type RecipeSaveOutcome =
+  | { kind: "saved" }
+  | { kind: "validation"; errors: string[] }
+  | { kind: "failure"; status: number; detail?: string }
 
 export interface RecipeDTO {
   id: string,
@@ -57,9 +87,101 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const [savedContent, setSavedContent] = createSignal(JSON.stringify(getRecipeSaveContent(initialRecipe)))
   const editContent = createMemo(() => JSON.stringify(getRecipeSaveContent(recipe)))
 
-  function markSaved(content: string, version: number) {
-    setRecipe(draft => { draft.version = version })
-    setSavedContent(content)
+  const changed = () => editContent() !== savedContent()
+  const [saving, setSaving] = createSignal(false)
+  const previewUrls = new Set<string>()
+  let inFlight = false
+
+  onCleanup(() => {
+    for (const url of previewUrls) URL.revokeObjectURL(url)
+    previewUrls.clear()
+  })
+
+  function createPreview(file: Blob) {
+    const url = URL.createObjectURL(file)
+    previewUrls.add(url)
+    return url
+  }
+
+  function releasePreview(url?: string) {
+    if (url && previewUrls.delete(url)) URL.revokeObjectURL(url)
+  }
+
+  async function save(): Promise<RecipeSaveOutcome | undefined> {
+    if (inFlight || !changed()) return
+
+    const snapshot = editContent()
+    const content = JSON.parse(snapshot) as RecipeSaveContent
+    const errors = validateRecipeSaveContent(content)
+    if (errors.length) {
+      return { kind: "validation", errors }
+    }
+
+    const id = recipe.id
+    const version = recipe.version
+    const savedImageIds = new Set((JSON.parse(savedContent()) as RecipeSaveContent).imageIds)
+    const newImages = content.imageIds
+      .filter(imageId => !savedImageIds.has(imageId))
+      .map(imageId => ({ imageId, file: recipe.images[imageId]?.fileBlob }))
+
+    inFlight = true
+    setSaving(true)
+
+    try {
+      if (newImages.length) {
+        const files = new Map<string, Blob>()
+        const imageErrors: string[] = []
+        for (const [index, { imageId, file }] of newImages.entries()) {
+          try {
+            if (!file) throw new Error("Missing image file.")
+            const png = await toPng(file)
+            if (!png.size || png.size > maxImageBytes) {
+              imageErrors.push(`New image ${index + 1} must be no larger than 10 MiB as PNG.`)
+            } else {
+              files.set(imageId, png)
+            }
+          } catch {
+            imageErrors.push(`Replace new image ${index + 1} with a readable image file.`)
+          }
+        }
+        if (imageErrors.length) {
+          return { kind: "validation", errors: imageErrors }
+        }
+
+        const imageSizes = Object.fromEntries([...files].map(([imageId, file]) => [imageId, file.size]))
+        const grants = await requestRecipeImageUploads(id, content.imageIds, imageSizes)
+        if (!grants.ok) {
+          return { kind: "failure", status: grants.status, detail: grants.detail }
+        }
+
+        for (const grant of grants.value) {
+          const file = files.get(grant.imageId)
+          if (!file) throw new Error("Missing image file.")
+          const upload = await fetch(grant.uploadUrl, {
+            method: "PUT",
+            headers: grant.headers,
+            body: file,
+            signal: AbortSignal.timeout(45_000),
+          })
+          if (!upload.ok && upload.status !== 412) throw new Error("Image upload failed.")
+        }
+      }
+
+      const saved = await putRecipe(id, content, version)
+      if (!saved.ok) {
+        return { kind: "failure", status: saved.status, detail: saved.detail }
+      }
+      if (!Number.isSafeInteger(saved.value.version)) throw new Error("Missing recipe version.")
+
+      setRecipe(draft => { draft.version = saved.value.version })
+      setSavedContent(snapshot)
+      return { kind: "saved" }
+    } catch {
+      return { kind: "failure", status: 500 }
+    } finally {
+      inFlight = false
+      setSaving(false)
+    }
   }
 
   /**
@@ -78,7 +200,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const addHeroImage = (file: Blob) => {
     setRecipe(draft => {
       const uuid=crypto.randomUUID()
-      const previewURL=URL.createObjectURL(file)
+      const previewURL = createPreview(file)
       draft.images[uuid] = {id:uuid,fileBlob:file,previewURL:previewURL}
       draft.heroImagesOrder.push(uuid)
     })
@@ -94,8 +216,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       if (index === -1) return
 
       draft.heroImagesOrder.splice(index, 1)
-      const previewURL = draft.images[imageId]?.previewURL
-      if (previewURL) URL.revokeObjectURL(previewURL)
+      releasePreview(draft.images[imageId]?.previewURL)
       delete draft.images[imageId]
     })
   }
@@ -218,7 +339,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     setRecipe(draft => {
       const uuid=crypto.randomUUID()
       draft.instructions[instructionId].images.push(uuid)
-      const previewURL=URL.createObjectURL(file)
+      const previewURL = createPreview(file)
 
       draft.images[uuid] ={id:uuid,fileBlob:file,previewURL:previewURL}
     })
@@ -237,8 +358,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       if (index === -1) return
 
       instruction.images.splice(index, 1)
-      const previewURL = draft.images[imageId]?.previewURL
-      if (previewURL) URL.revokeObjectURL(previewURL)
+      releasePreview(draft.images[imageId]?.previewURL)
       delete draft.images[imageId]
     })
   }
@@ -263,8 +383,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
       for (const imageId of instruction?.images ?? []) {
-        const previewURL = draft.images[imageId]?.previewURL
-        if (previewURL) URL.revokeObjectURL(previewURL)
+        releasePreview(draft.images[imageId]?.previewURL)
         delete draft.images[imageId]
       }
       delete draft.instructions[instructionId]
@@ -274,9 +393,9 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   }
   return {
     recipe,
-    savedContent,
-    editContent,
-    markSaved,
+    changed,
+    saving,
+    save,
     setTitle,
     addHeroImage,
     removeHeroImage,

@@ -5,7 +5,7 @@ import RecipeCard from "./recipeCard"
 import { searchRecipes, type RecipeFeedItem } from "./searchRecipes"
 
 const searchResultsLayout = "space-y-5"
-const searchResultsGridLayout = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+const searchResultsGridLayout = "grid grid-cols-1 items-start gap-5 sm:grid-cols-2 lg:grid-cols-3"
 const loadMoreButtonState = "disabled:cursor-wait disabled:opacity-60"
 
 /**

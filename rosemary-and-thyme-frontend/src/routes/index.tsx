@@ -1,7 +1,5 @@
 import DockProvider from "../pages/shared/dock-context/dockContext"
-import DockHome from "../pages/shared/dock-context/modules/dockHome"
-import DockSearch from "../pages/shared/dock-context/modules/dockSearch"
-import DockUser from "../pages/shared/dock-context/modules/dockUser"
+import DockNavigation from "../pages/shared/dock-context/dockNavigation"
 import UserProvider from "../pages/shared/user-context/userContext"
 
 export default function MainPage() {
@@ -9,9 +7,7 @@ export default function MainPage() {
   return (
     <UserProvider>
       <DockProvider>
-        <DockHome />
-        <DockSearch />
-        <DockUser />
+        <DockNavigation />
         <main>
           <p>Rosemary & Thyme</p>
           <p>by zacnoa</p>

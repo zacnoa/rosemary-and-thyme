@@ -7,9 +7,7 @@ import RecipeProvider, { RecipeContext } from "../../../pages/recipe-page/recipe
 import RecipeEdit from "../../../pages/recipe-page/recipeEdit"
 import RecipeSaveDock from "../../../pages/recipe-page/recipeSaveDock"
 import DockProvider from "../../../pages/shared/dock-context/dockContext"
-import DockHome from "../../../pages/shared/dock-context/modules/dockHome"
-import DockSearch from "../../../pages/shared/dock-context/modules/dockSearch"
-import DockUser from "../../../pages/shared/dock-context/modules/dockUser"
+import DockNavigation from "../../../pages/shared/dock-context/dockNavigation"
 import NotificationProvider from "../../../pages/shared/notification-context/notificationContext"
 
 /** Loads the requested recipe and session for the editor route. */
@@ -45,12 +43,10 @@ function RecipeEditorAccess() {
     >
       <NotificationProvider>
         <DockProvider>
-          <DockHome />
-          <DockSearch />
-          <DockUser />
+          <DockNavigation />
           <RecipeSaveDock />
-          <RecipeEdit />
         </DockProvider>
+        <RecipeEdit />
       </NotificationProvider>
     </Show>
   )

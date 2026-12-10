@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Rosemary &amp; Thyme</title>
+  <style>
+    .outline { stroke: #3c3836; }
+    @media (prefers-color-scheme: dark) {
+      .outline { stroke: #fbf1c7; }
+    }
+  </style>
+  <defs>
+    <path id="recipe-card" d="M0 0l32 7v9L0 9Z" fill="#ebdbb2" stroke="#3c3836" stroke-width=".75" stroke-linejoin="round"/>
+  </defs>
+
+  <g class="outline" stroke="#3c3836" stroke-width="1.7" stroke-linejoin="round">
+    <path fill="#fe8019" d="M22 30V4l36 8 3 3v26Z"/>
+    <path fill="#d65d0e" d="M22 30V4l36 8v26Z"/>
+    <path fill="#993d0a" d="M26 28V9l28 6v19Z"/>
+    <path fill="#3c3836" d="m4 39 18-11 38 8-18 12Z"/>
+  </g>
+
+  <g>
+    <use href="#recipe-card" x="24" y="23"/>
+    <use href="#recipe-card" x="22.6" y="24.2"/>
+    <use href="#recipe-card" x="21.2" y="25.4"/>
+    <use href="#recipe-card" x="19.8" y="26.6"/>
+    <use href="#recipe-card" x="18.4" y="27.8"/>
+    <use href="#recipe-card" x="17" y="29"/>
+    <use href="#recipe-card" x="15.6" y="30.2"/>
+    <use href="#recipe-card" x="14.2" y="31.4"/>
+    <use href="#recipe-card" x="12.8" y="32.6"/>
+    <use href="#recipe-card" x="11.4" y="33.8"/>
+    <use href="#recipe-card" x="10" y="35"/>
+    <use href="#recipe-card" x="8.6" y="36.2"/>
+  </g>
+
+  <g class="outline" stroke="#3c3836" stroke-width="1.7" stroke-linejoin="round">
+    <path fill="#d65d0e" d="m42 47 18-11v14L42 61Z"/>
+    <path fill="#fe8019" d="m4 39 38 8v14L4 53Z"/>
+  </g>
+  <path d="m16 45 13 3" fill="none" stroke="#3c3836" stroke-width="2" stroke-linecap="round"/>
+</svg>

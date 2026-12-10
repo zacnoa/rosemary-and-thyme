@@ -66,6 +66,9 @@ suspend fun RecipeService.searchRecipes(
     }
 
     val likes = DSL.count(RECIPE_LIKES.RECIPE_ID).`as`("likes")
+    val viewerLikes = DSL.count(RECIPE_LIKES.RECIPE_ID)
+        .filterWhere(viewerId?.let { RECIPE_LIKES.USER_ID.eq(it) } ?: DSL.falseCondition())
+        .`as`("viewer_likes")
     val firstImageId = DSL.field(
         "{0} -> 'imageIds' ->> 0",
         SQLDataType.VARCHAR,
@@ -80,6 +83,7 @@ suspend fun RecipeService.searchRecipes(
             RECIPES.IS_PRIVATE,
             RECIPES.TITLE,
             likes,
+            viewerLikes,
             RECIPES.DESCRIPTION,
             RECIPES.DIFFICULTY,
             RECIPES.PORTIONS,
@@ -119,6 +123,7 @@ suspend fun RecipeService.searchRecipes(
             isPublic = row.get(RECIPES.IS_PRIVATE) == false,
             title = checkNotNull(row.get(RECIPES.TITLE)),
             likes = checkNotNull(row.get(likes)),
+            likedByViewer = checkNotNull(row.get(viewerLikes)) > 0,
             description = checkNotNull(row.get(RECIPES.DESCRIPTION)),
             difficulty = checkNotNull(row.get(RECIPES.DIFFICULTY)),
             portions = checkNotNull(row.get(RECIPES.PORTIONS)),

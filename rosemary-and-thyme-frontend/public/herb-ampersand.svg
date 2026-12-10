@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" role="img" aria-labelledby="title">
+  <title id="title">Rosemary and thyme ampersand</title>
+  <defs>
+    <linearGradient id="palette" x1="25" y1="140" x2="135" y2="20" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#458588"/>
+      <stop offset=".48" stop-color="#689d6a"/>
+      <stop offset="1" stop-color="#d65d0e"/>
+    </linearGradient>
+    <path id="thyme-pair" d="M0 0C-4 1-7-1-7-5c4-1 7 1 7 5ZM0 0c0-4 3-7 7-6 0 4-3 7-7 6Z"/>
+    <mask id="herbs" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160" fill="#fff">
+      <!-- Thyme stems follow the squared upper loop, crossbar and lower bowl. -->
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke-width="3.3" d="M104 52c3-16-4-23-16-24-9-1-18 2-26 1-13-1-18 8-17 19 1 11-2 23 10 26 15 5 41-4 71-1M74 76c-19-2-36 1-37 17-2 11-1 27 7 34 8 7 25 2 37 4 24 6 33-4 32-19-1-13-4-23 0-35"/>
+        <path stroke-width="2.1" d="M112 48c-1-13-6-21-19-24-10-2-25 3-34 2-14-2-20 8-20 19 1 10-1 24 9 31 12 9 45-3 81 4M81 79c-15 4-28-2-36 10-7 11 2 18 0 25-2 16 15 15 28 12 9-2 22 4 29-3 9-9 2-24 4-38l2-8"/>
+        <path stroke-width="2.5" d="M98 51c4-12-5-21-17-20-10 1-18 5-24 4-9-1-10 11-9 19 1 8 2 15 13 16 24 3 42 3 60-3M66 70c-15 2-31 6-34 22-2 11 3 19 3 26-1 15 14 21 29 18 14-2 20 1 33-1 15-2 23-10 21-25-2-13-4-26-1-38"/>
+        <path stroke-width="1.5" d="M42 70c5 12 20 14 42 9 15-3 31-4 49-4M46 41c3-9 14-19 26-19 16-2 27 5 33 12M39 88c-9 9-11 24-3 37 7 12 24 13 37 10M118 91c3 15 5 27-4 38-7 8-16 9-26 8"/>
+        <!-- Short thyme offshoots break up the edges of the bundle. -->
+        <path stroke-width="1.35" d="M53 29l-7-8M71 27l4-9M86 29l7 8M101 35l13-7M41 51l-8-7M50 54l8-6M41 66l-8 2M57 77l5 8M74 76l5-11M92 75l7 8M114 72l5-9M36 97l-8-5M43 103l8-4M36 116l-9 3M43 125l-5 9M58 132l-3-9M69 135l7 8M82 130l1-9M96 134l9 5M112 123l8 3M111 104l-9-6M116 94l8-5"/>
+        <!-- Rosemary sprigs emerge where the stems divide. -->
+        <path stroke-width="2.4" d="M43 57C36 44 31 30 25 15M113 116c11-10 17-22 22-36"/>
+      </g>
+      <!-- Paired thyme leaves nestle around the stems. -->
+      <path d="M60 26c-7 0-11-4-12-10 6 0 11 4 12 10ZM65 29c4 1 7 5 6 10-6-1-9-5-6-10ZM77 25c-5-3-7-8-4-12 5 3 6 8 4 12ZM91 25c2-6 7-9 12-7-2 5-7 8-12 7ZM106 34c4-5 9-5 13-2-3 5-9 5-13 2ZM64 73c-5-4-6-9-3-13 5 3 6 8 3 13ZM77 78c4 1 7 5 6 10-6-1-9-5-6-10ZM91 73c-4-5-3-10 2-13 4 4 3 10-2 13ZM117 77c5 0 9 3 10 8-6 1-10-3-10-8ZM36 98c-6 1-10-2-12-7 6-1 11 2 12 7ZM41 107c3-5 8-7 12-4-2 5-7 7-12 4ZM38 119c-6 3-11 0-13-5 5-2 11 0 13 5ZM53 132c-1-6 2-10 7-12 1 6-2 11-7 12ZM66 134c-3 6-8 8-13 5 3-5 8-7 13-5ZM82 132c-5-3-7-8-4-12 5 3 7 8 4 12ZM95 133c6 0 10 4 10 9-5 0-10-4-10-9Z"/>
+      <g>
+        <use href="#thyme-pair" transform="translate(46 21) rotate(-45) scale(0.8)"/>
+        <use href="#thyme-pair" transform="translate(75 18) rotate(16) scale(0.85)"/>
+        <use href="#thyme-pair" transform="translate(93 37) rotate(115) scale(0.8)"/>
+        <use href="#thyme-pair" transform="translate(114 28) rotate(55) scale(0.8)"/>
+        <use href="#thyme-pair" transform="translate(33 44) rotate(-58) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(58 48) rotate(57) scale(0.7)"/>
+        <use href="#thyme-pair" transform="translate(33 68) rotate(-100) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(62 85) rotate(155) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(79 65) rotate(21) scale(0.85)"/>
+        <use href="#thyme-pair" transform="translate(99 83) rotate(130) scale(0.9)"/>
+        <use href="#thyme-pair" transform="translate(119 63) rotate(40) scale(0.8)"/>
+        <use href="#thyme-pair" transform="translate(28 92) rotate(-60) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(51 99) rotate(64) scale(0.85)"/>
+        <use href="#thyme-pair" transform="translate(27 119) rotate(-105) scale(0.85)"/>
+        <use href="#thyme-pair" transform="translate(38 134) rotate(-155) scale(0.78)"/>
+        <use href="#thyme-pair" transform="translate(55 123) rotate(-18) scale(0.9)"/>
+        <use href="#thyme-pair" transform="translate(76 143) rotate(145) scale(0.82)"/>
+        <use href="#thyme-pair" transform="translate(83 121) rotate(5) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(105 139) rotate(92) scale(0.85)"/>
+        <use href="#thyme-pair" transform="translate(120 126) rotate(104) scale(0.82)"/>
+        <use href="#thyme-pair" transform="translate(102 98) rotate(-54) scale(0.75)"/>
+        <use href="#thyme-pair" transform="translate(124 89) rotate(58) scale(0.8)"/>
+      </g>
+      <!-- Rosemary needles taper along the side branches. -->
+      <path d="M32 34C22 31 17 26 15 20c8 2 14 7 17 14ZM29 27c0-8 3-13 8-18 1 8-2 14-8 18ZM36 42c0-8 4-13 9-17 1 8-3 14-9 17ZM39 48c-9 0-16-4-20-10 9 1 16 4 20 10ZM122 107c-1-8 2-15 7-20 1 8-1 15-7 20ZM123 106c7-6 15-8 22-7-5 6-13 9-22 7ZM129 96c7-6 14-7 20-6-5 6-12 8-20 6ZM134 84c0-6 3-11 8-15-1 7-3 12-8 15Z"/>
+    </mask>
+  </defs>
+  <rect width="160" height="160" fill="url(#palette)" mask="url(#herbs)"/>
+</svg>

@@ -13,6 +13,7 @@ export type RecipeFeedItem = {
   cookTime: string
   createdDate: string
   likes: number
+  likedByViewer: boolean
   timesMade: number
   imageId: string | null
   imageUrl: string | null
