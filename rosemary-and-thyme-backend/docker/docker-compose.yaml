@@ -1,6 +1,16 @@
 services:
   postgres:
-    image: postgres:17
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=rosemary_and_thyme
+      - -c
+      - cron.use_background_workers=on
     environment:
       POSTGRES_DB: rosemary_and_thyme
       POSTGRES_USER: ${DB_USER:-user}

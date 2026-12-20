@@ -3,6 +3,7 @@ package rosemary_and_thyme.services.recipe_service
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jooq.JSONB
+import org.jooq.impl.DSL
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
 import rosemary_and_thyme.models.exceptions.BadRecipeFormat
 import rosemary_and_thyme.models.exceptions.RecipeImageUploadException
@@ -51,6 +52,8 @@ suspend fun RecipeService.putRecipe(
     if (errorMessages.isNotEmpty()) {
         throw BadRecipeFormat(message = errorMessages.joinToString(separator = "\n"))
     }
+
+    val tagIds = request.tagIds?.let(::parseRecipeTagIds)
 
     val previousRecord = withContext(Dispatchers.IO) {
         Service.dsl.select(RECIPES.CONTENT, RECIPES.VERSION)
@@ -102,24 +105,29 @@ suspend fun RecipeService.putRecipe(
     )
 
     val version = withContext(Dispatchers.IO) {
-        Service.dsl.update(RECIPES)
-            .set(RECIPES.TITLE, request.title)
-            .set(RECIPES.DESCRIPTION, request.description)
-            .set(RECIPES.SIDE_NOTES, request.sideNote)
-            .set(RECIPES.DIFFICULTY, request.difficulty)
-            .set(RECIPES.PORTIONS, request.portions)
-            .set(RECIPES.COOK_TIME, request.cookTime)
-            .set(RECIPES.IS_PRIVATE, request.isPrivate)
-            .set(RECIPES.CONTENT, contentJson)
-            .set(RECIPES.VERSION, RECIPES.VERSION.plus(1L))
-            .where(RECIPES.ID.eq(recipeId))
-            .and(RECIPES.USER_ID.eq(userPrincipal.id))
-            .and(RECIPES.VERSION.eq(request.version))
-            .returning(RECIPES.VERSION)
-            .fetchOne(RECIPES.VERSION)
-            ?: throw RecipeVersionConflict(
-                "The recipe changed or is no longer available. Reload it before saving again."
-            )
+        Service.dsl.transactionResult { configuration ->
+            val tx = DSL.using(configuration)
+            val newVersion = tx.update(RECIPES)
+                .set(RECIPES.TITLE, request.title)
+                .set(RECIPES.DESCRIPTION, request.description)
+                .set(RECIPES.SIDE_NOTES, request.sideNote)
+                .set(RECIPES.DIFFICULTY, request.difficulty)
+                .set(RECIPES.PORTIONS, request.portions)
+                .set(RECIPES.COOK_TIME, request.cookTime)
+                .set(RECIPES.IS_PRIVATE, request.isPrivate)
+                .set(RECIPES.CONTENT, contentJson)
+                .set(RECIPES.VERSION, RECIPES.VERSION.plus(1L))
+                .where(RECIPES.ID.eq(recipeId))
+                .and(RECIPES.USER_ID.eq(userPrincipal.id))
+                .and(RECIPES.VERSION.eq(request.version))
+                .returning(RECIPES.VERSION)
+                .fetchOne(RECIPES.VERSION)
+                ?: throw RecipeVersionConflict(
+                    "The recipe changed or is no longer available. Reload it before saving again."
+                )
+            tagIds?.let { tx.replaceRecipeTags(recipeId, it) }
+            newVersion
+        }
     }
 
     Service.s3Service.deleteImages(removedImageObjectKeys)

@@ -23,7 +23,8 @@ import java.util.UUID
  */
 suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?): RecipeDTO =
     withContext(Dispatchers.IO) {
-        Service.dsl.selectFrom(RECIPES)
+        val tags = recipeTagsSelection()
+        Service.dsl.select(RECIPES.fields().toList() + tags).from(RECIPES)
             .where(RECIPES.ID.eq(id))
             .and(
                 if (userPrincipal == null) {
@@ -63,7 +64,8 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                     instructions = content.instructions,
                     ingredientsOrder = content.ingredientsOrder,
                     heroImagesOrder = content.heroImagesOrder,
-                    instructionsOrder = content.instructionsOrder
+                    instructionsOrder = content.instructionsOrder,
+                    tags = record.get(tags)
                 )
             } ?: throw ResourceNotFoundException("Recipe with that id does not exist")
     }

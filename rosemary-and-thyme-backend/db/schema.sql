@@ -1,5 +1,6 @@
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS pg_cron;
 
 CREATE SCHEMA IF NOT EXISTS app_auth; 
 
@@ -111,6 +112,32 @@ CREATE INDEX IF NOT EXISTS password_reset_tokens_expires_at_idx
 
 CREATE SCHEMA IF NOT EXISTS public;
 
+CREATE OR REPLACE FUNCTION public.normalize_ingredient_name(name text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+STRICT
+SET search_path = pg_catalog
+AS $$
+    SELECT lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g')));
+$$;
+
+CREATE OR REPLACE FUNCTION public.recipe_ingredients_tsv(ingredients jsonb)
+RETURNS tsvector
+LANGUAGE sql
+IMMUTABLE
+SET search_path = pg_catalog
+AS $$
+    SELECT array_to_tsvector(ARRAY(
+        SELECT DISTINCT public.normalize_ingredient_name(value ->> 'name') AS name
+        FROM jsonb_each(
+            CASE WHEN jsonb_typeof(ingredients) = 'object' THEN ingredients ELSE '{}'::jsonb END
+        )
+        WHERE jsonb_typeof(value -> 'name') = 'string'
+            AND value ->> 'name' ~ '[^[:space:]]'
+    ));
+$$;
+
 CREATE TABLE IF NOT EXISTS public.recipes (
     --Automatic PRIMARY KEY index used by recipe detail, update, and delete queries with `WHERE id = :recipeId`
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -142,6 +169,10 @@ CREATE TABLE IF NOT EXISTS public.recipes (
         CHECK (jsonb_typeof(content->'instructionsOrder') = 'array')
         CHECK (jsonb_typeof(content->'heroImagesOrder') = 'array'),
 
+    ts_ingredients tsvector GENERATED ALWAYS AS (
+        public.recipe_ingredients_tsv(content -> 'ingredients')
+    ) STORED,
+
     user_id uuid NOT NULL REFERENCES app_auth.users(id)
         ON UPDATE NO ACTION
         ON DELETE CASCADE
@@ -150,16 +181,74 @@ CREATE TABLE IF NOT EXISTS public.recipes (
 ALTER TABLE public.recipes
     ADD COLUMN IF NOT EXISTS version bigint NOT NULL DEFAULT 1;
 
+--Supports filtering recipes with `WHERE ts_ingredients @@ :query`
+CREATE INDEX IF NOT EXISTS recipes_ts_ingredients_idx
+    ON public.recipes USING gin (ts_ingredients);
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS public.ingredient_suggestions AS
+SELECT word AS name
+FROM ts_stat($query$
+    SELECT ts_ingredients
+    FROM public.recipes
+    WHERE NOT is_draft AND NOT is_private
+$query$);
+
+--Supports concurrent refresh of the suggestions view
+CREATE UNIQUE INDEX IF NOT EXISTS ingredient_suggestions_name_uidx
+    ON public.ingredient_suggestions (name);
+--Supports nearest-name lookups with `ORDER BY name <-> :term LIMIT :limit`
+CREATE INDEX IF NOT EXISTS ingredient_suggestions_name_trgm_idx
+    ON public.ingredient_suggestions USING gist (name gist_trgm_ops);
+
+SELECT cron.schedule(
+    'refresh-ingredient-suggestions',
+    '*/5 * * * *',
+    'REFRESH MATERIALIZED VIEW CONCURRENTLY public.ingredient_suggestions'
+);
+
 --Supports the owner's dashboard query with `WHERE user_id = :userId ORDER BY name ASC, id ASC`, including private recipes
 CREATE INDEX IF NOT EXISTS recipes_user_name_id_idx
     ON public.recipes(user_id, title ASC, id ASC);
---Supports fuzzy name searches with `WHERE name % :term` across public and owner-visible private recipes
+--Supports fuzzy title searches with `WHERE title %> :term` across public and owner-visible private recipes
 CREATE INDEX IF NOT EXISTS recipes_name_trgm_idx
-    ON public.recipes USING gist (title gist_trgm_ops);
+    ON public.recipes USING gin (title gin_trgm_ops);
 --Supports the public alphabetical-feed query with `WHERE is_private = false ORDER BY name ASC, id ASC`
 CREATE INDEX IF NOT EXISTS recipes_public_name_id_idx
     ON public.recipes(title ASC, id ASC)
     WHERE is_private = false;
+
+
+CREATE TABLE IF NOT EXISTS public.parent_tags(
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL CHECK (name <> '' AND name = btrim(name))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS parent_tags_lower_name_uidx
+    ON public.parent_tags (lower(name));
+
+CREATE TABLE IF NOT EXISTS public.tags(
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    parent_tag_id uuid NOT NULL REFERENCES public.parent_tags(id),
+    name text NOT NULL CHECK (name <> '' AND name = btrim(name))
+);
+-- A label is unique within its group.
+CREATE UNIQUE INDEX IF NOT EXISTS tags_parent_lower_name_uidx
+    ON public.tags (parent_tag_id, lower(name));
+
+
+CREATE TABLE IF NOT EXISTS public.recipe_tags(
+    recipe_id uuid NOT NULL REFERENCES public.recipes(id)
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE,
+    tag_id uuid NOT NULL REFERENCES public.tags(id)
+        ON UPDATE NO ACTION
+        ON DELETE CASCADE,
+
+    --Prevents duplicate assignments and supports lookups with `WHERE recipe_id = :recipeId`
+    PRIMARY KEY (recipe_id, tag_id)
+);
+--Supports filtering recipes with `WHERE tag_id = :tagId`
+CREATE INDEX IF NOT EXISTS recipe_tags_tag_recipe_idx
+    ON public.recipe_tags (tag_id, recipe_id);
 
 
 CREATE TABLE IF NOT EXISTS public.recipe_likes(

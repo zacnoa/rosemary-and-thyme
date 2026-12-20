@@ -1,8 +1,37 @@
 import { useNavigate, useSearchParams } from "@solidjs/router"
 
+export type IngredientRequirement = "required" | "optional"
+export type IngredientFilter = { name: string; requirement: IngredientRequirement }
+
+export type RecipeSearchFilters = {
+  difficulty: string
+  sort: string
+  ingredients: IngredientFilter[]
+  tagIds: string[]
+}
+
+export const ingredientLimit = 10
+export function ingredientParameter(requirement: IngredientRequirement) {
+  return requirement === "required" ? "ingredient" : "optionalIngredient"
+}
+
+function ingredientValues(value: string | string[] | undefined, requirement: IngredientRequirement): IngredientFilter[] {
+  return (Array.isArray(value) ? value : value ? [value] : []).map(name => ({ name, requirement }))
+}
+
+export function ingredientKey(name: string) {
+  return name.trim().replace(/\s+/g, " ").toLowerCase()
+}
+
+export const recipeSearchSorts = [
+  { value: "most-liked", label: "Most liked" },
+  { value: "most-made", label: "Most made" },
+  { value: "most-recent", label: "Most recent" },
+]
+
 export const recipeSearchPath = "/recipes"
 
-export function useRecipeSearch(onSubmit?: () => void) {
+export function useRecipeSearch(onSubmit?: () => void, path = recipeSearchPath) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
 
@@ -11,13 +40,53 @@ export function useRecipeSearch(onSubmit?: () => void) {
     return (Array.isArray(value) ? value[0] : value) ?? ""
   }
 
-  function submitSearch(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    event.preventDefault()
-    const term = String(new FormData(event.currentTarget).get("q") ?? "").trim()
-    const search = new URLSearchParams({ q: term })
-    navigate(term ? `${recipeSearchPath}?${search}` : recipeSearchPath)
-    onSubmit?.()
+  function filters(): RecipeSearchFilters {
+    return {
+      difficulty: typeof params.difficulty === "string" && params.difficulty !== "0" ? params.difficulty : "",
+      sort: typeof params.sort === "string" ? params.sort : "most-liked",
+      tagIds: Array.isArray(params.tag) ? params.tag : params.tag ? [params.tag] : [],
+      ingredients: [
+        ...ingredientValues(params.ingredient, params.ingredientMatch === "any" ? "optional" : "required"),
+        ...ingredientValues(params.optionalIngredient, "optional"),
+      ],
+    }
   }
 
-  return { query, submitSearch }
+  function submitSearch(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const term = String(form.get("q") ?? "").trim()
+    const difficulty = String(form.get("difficulty") ?? "")
+    const sort = String(form.get("sort") ?? "most-liked")
+    const ingredients = [
+      ...ingredientValues(form.getAll("ingredient").map(String), "required"),
+      ...ingredientValues(form.getAll("optionalIngredient").map(String), "optional"),
+    ]
+    const pending = String(form.get("ingredientInput") ?? "").trim()
+    const byName = new Map(ingredients.map(ingredient => [ingredientKey(ingredient.name), ingredient]))
+    if (pending) {
+      const requirement = form.get("ingredientRequirement") === "optional" ? "optional" : "required"
+      byName.set(ingredientKey(pending), { name: pending, requirement })
+    }
+    if (byName.size > ingredientLimit) {
+      const input = event.currentTarget.elements.namedItem("ingredientInput")
+      if (input instanceof HTMLInputElement) {
+        input.setCustomValidity("You can search for up to 10 ingredients. Remove an ingredient to add another.")
+        input.reportValidity()
+      }
+      return false
+    }
+
+    const search = new URLSearchParams()
+    if (term) search.set("q", term)
+    if (difficulty && difficulty !== "0") search.set("difficulty", difficulty)
+    if (sort !== "most-liked") search.set("sort", sort)
+    for (const ingredient of byName.values()) search.append(ingredientParameter(ingredient.requirement), ingredient.name)
+    for (const id of new Set(form.getAll("tag").map(String))) search.append("tag", id)
+    navigate(search.size ? `${path}?${search}` : path)
+    onSubmit?.()
+    return true
+  }
+
+  return { query, filters, submitSearch }
 }

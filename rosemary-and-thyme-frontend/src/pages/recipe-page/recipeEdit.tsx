@@ -1,4 +1,5 @@
 import { Show, useContext } from "solid-js"
+import { RecipeTagPickerFields } from "../shared/recipeTagPicker"
 import { RecipeContext } from "./recipeContext"
 import RecipeHeaderLayout, {
   RecipeDate,
@@ -13,13 +14,15 @@ import RecipeInformationLayout, {
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImagesEdit } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"
-import { recipeContentLayout} from "./recipeStyles"
+import { recipeContentLayout } from "./recipeStyles"
+import RecipeTagsLayout from "./recipeTags"
 
 /** Composes the recipe editor from shared layouts and binds its fields to recipe store actions. */
 export default function RecipeEdit() {
   const {
     recipe,
     setTitle,
+    setTagIds,
     setDescription,
     editIngredient,
     addIngredient,
@@ -102,6 +105,12 @@ export default function RecipeEdit() {
       />
       <RecipeSideNotesLayout
         notes={<RecipeSideNotesEdit text={recipe.sideNote} setSideNote={setSideNote} />}
+      />
+      <RecipeTagsLayout
+        tags={<RecipeTagPickerFields
+          selected={recipe.tagIds ?? recipe.tags?.map(tag => tag.id) ?? []}
+          onChange={setTagIds}
+        />}
       />
     </article>
   )

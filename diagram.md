@@ -45,7 +45,7 @@ flowchart TB
         R2["GET /{id}<br/>Returns: 200 OK, RecipeDTO"]
         R3["POST /{id}/images/presign<br/>Returns: 200 OK, array of upload grants"]
         R4["PUT /{id}<br/>Returns: 200 OK, new version"]
-        R5["GET /search<br/>Returns: 200 OK, array of RecipeFeedItem and optional X-Next-Cursor header"]
+        R5["GET /search<br/>Returns: 200 OK, array of RecipeFeedItem and optional X-Next-Cursor header<br/>401 Unauthorized for ownOnly=true without a valid session"]
         R6["POST /{id}/like<br/>Returns: 200 OK, message"]
         R7["DELETE /{id}/like<br/>Returns: 200 OK, message"]
         R8["POST /{id}/made<br/>Returns: 200 OK, message"]

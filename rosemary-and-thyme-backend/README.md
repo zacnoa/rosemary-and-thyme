@@ -31,11 +31,22 @@ Synchronous database helpers such as `createSession` and `requestEmailVerificati
 |-----------------|-------|
 | `q` | Required. The trimmed search term must contain 1 to 100 characters. |
 | `limit` | Optional. An integer from 1 to 50. The default is 20. |
-| `cursor` | Optional. Send the previous response's `X-Next-Cursor` with the same search term. |
+| `ownOnly` | Optional. Accepts `true` or `false` and defaults to `false`. With `true`, search only recipes owned by the authenticated viewer. |
+| `cursor` | Optional. Send the previous response's `X-Next-Cursor` with the same search term and `ownOnly` value. |
 
 Guests see public recipes. A valid session also lets the viewer see their own private recipes. Drafts do not appear in the search. Invalid parameters return `400 Bad Request`.
 
+`GET /recipe/search?q=lasagna&ownOnly=true` returns the viewer's published public and private recipes that match the search term. It returns `401 Unauthorized` when the viewer has no valid session.
+
 The response includes `X-Next-Cursor` only when there is another page. The cursor is a Base64URL position, and the query uses the current like counts on each request. If those counts change between requests, recipes can move between pages.
+
+### Recipe tags
+
+`GET /recipe/tags` returns an array of groups with `id`, `name`, and `tags`. Each tag has its own `id` and `name`. Groups and tags come from `parent_tags` and `tags`. The development seed includes Cuisine and Course groups.
+
+Pass repeated `tag` UUID parameters to `GET /recipe/search` to filter by tags. Selected tags in the same group are alternatives. A result must match at least one selected tag in every selected group. Tag filtering also applies to subsequent pages.
+
+`GET /recipe/{id}` returns assigned tags as `tags`. An authenticated owner can send `tagIds` with `PUT /recipe/{id}` to replace the assignments in the same transaction as the versioned recipe update. Omit the field to preserve assignments or send an empty array to clear them. Search and update requests accept up to 50 tag IDs.
 
 ### Recipe images
 

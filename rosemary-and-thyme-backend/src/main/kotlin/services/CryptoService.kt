@@ -5,12 +5,14 @@ import com.password4j.Argon2Function
 import com.password4j.types.Argon2
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.crypto.password4j.Argon2Password4jPasswordEncoder
+import rosemary_and_thyme.services.recipe_service.RecipeFeedSort
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.interfaces.RSAPrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
+import java.time.OffsetDateTime
 import java.util.HexFormat
 import java.util.UUID
 import kotlin.io.encoding.Base64
@@ -99,40 +101,51 @@ object CryptoService {
     fun generateEmailVerificationCode(): String =
         secureRandom.nextInt(1_000_000).toString().padStart(6, '0')
 
-    /** Position of a recipe in a feed ordered by descending like count and recipe ID. */
-    data class RecipeFeedCursor(val likes: Int, val recipeId: UUID)
+    /** Position of a recipe in a feed, including the optional ingredient rank when used. */
+    data class RecipeFeedCursor(
+        val sort: RecipeFeedSort,
+        val value: String,
+        val recipeId: UUID,
+        val optionalRank: Int? = null,
+    )
 
-    /**
-     * Encodes the `likes:recipeId` position as Base64URL without padding.
-     * The cursor is a pagination value. Recipe access is checked by the search query.
-     *
-     * @param likes like count of the last recipe returned
-     * @param recipeId ID of the last recipe returned
-     * @return cursor to pass in the next search request
-     */
-    fun encodeRecipeFeedCursor(likes: Int, recipeId: UUID): String =
-        tokenEncoder.encode("$likes:$recipeId".encodeToByteArray())
+    /** Encodes the position as Base64URL, preserving the existing likes cursor format. */
+    fun encodeRecipeFeedCursor(sort: RecipeFeedSort, value: String, recipeId: UUID, optionalRank: Int? = null): String =
+        tokenEncoder.encode(
+            when {
+                optionalRank != null -> "${sort.parameter}|$value|$recipeId|$optionalRank"
+                sort == RecipeFeedSort.MOST_LIKED -> "$value:$recipeId"
+                else -> "${sort.parameter}|$value|$recipeId"
+            }.encodeToByteArray()
+        )
 
-    /**
-     * Decodes a recipe cursor and validates its like count and recipe ID.
-     *
-     * @param token cursor supplied by the client
-     * @return the decoded position, or `null` if the cursor is invalid
-     */
+    /** Validates the cursor format, including the value used by the selected sort. */
     fun decodeRecipeFeedCursor(token: String): RecipeFeedCursor? {
-        if (token.length > 64) return null
+        if (token.length > 128) return null
 
         return runCatching {
-            val parts = tokenEncoder.decode(token).decodeToString().split(':', limit = 2)
-            if (parts.size != 2) return@runCatching null
+            val position = tokenEncoder.decode(token).decodeToString()
+            val parts = position.split('|')
+            if (parts.size == 1) {
+                val legacy = position.split(':', limit = 2)
+                if (legacy.size != 2 || (legacy[0].toIntOrNull() ?: -1) < 0) return@runCatching null
+                return@runCatching RecipeFeedCursor(RecipeFeedSort.MOST_LIKED, legacy[0], UUID.fromString(legacy[1]))
+            }
+            if (parts.size !in 3..4) return@runCatching null
 
-            val likes = parts[0].toIntOrNull()?.takeIf { it >= 0 }
-                ?: return@runCatching null
-
-            RecipeFeedCursor(likes, UUID.fromString(parts[1]))
+            val sort = RecipeFeedSort.entries.firstOrNull { it.parameter == parts[0] } ?: return@runCatching null
+            val value = parts[1]
+            when (sort) {
+                RecipeFeedSort.MOST_LIKED, RecipeFeedSort.MOST_MADE ->
+                    if ((value.toIntOrNull() ?: -1) < 0) return@runCatching null
+                RecipeFeedSort.MOST_RECENT -> OffsetDateTime.parse(value)
+            }
+            val optionalRank = parts.getOrNull(3)?.let {
+                it.toIntOrNull()?.takeIf { rank -> rank in 0..1 } ?: return@runCatching null
+            }
+            RecipeFeedCursor(sort, value, UUID.fromString(parts[2]), optionalRank)
         }.getOrNull()
     }
-
 
     /**
      * Initializes JWT signing from a Base64-encoded PKCS#8 RSA private key.

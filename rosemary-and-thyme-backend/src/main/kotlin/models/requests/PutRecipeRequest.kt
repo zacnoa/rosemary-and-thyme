@@ -10,6 +10,7 @@ import rosemary_and_thyme.models.responses.InstructionDTO
  *
  * @property cookTime display text for the cooking duration, up to 20 characters
  * @property imageIds complete set of image identifiers retained by the replacement recipe
+ * @property tagIds complete replacement of assigned tags; omitted values preserve assignments
  * @property version recipe version read by the client; stale replacements are rejected
  */
 @Serializable
@@ -27,5 +28,6 @@ data class PutRecipeRequest(
     val heroImagesOrder: List<String>,
     val isPrivate: Boolean,
     val version: Long,
-    val cookTime: String
+    val cookTime: String,
+    val tagIds: Set<String>? = null
 )

@@ -8,6 +8,7 @@ export function getRecipeSaveContent(recipe: RecipeDTO) {
     portions: recipe.portions,
     difficulty: recipe.difficulty,
     sideNote: recipe.sideNote,
+    tagIds: (recipe.tagIds ?? recipe.tags?.map(tag => tag.id) ?? []).slice().sort(),
     imageIds: Object.keys(recipe.images).sort(),
     ingredients: recipe.ingredients,
     instructions: recipe.instructions,

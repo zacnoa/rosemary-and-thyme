@@ -129,3 +129,36 @@ WHERE id BETWEEN '20000000-0000-4000-8000-000000000101' AND '20000000-0000-4000-
 ON CONFLICT (recipe_id, user_id) DO NOTHING;
 
 COMMIT;
+
+INSERT INTO public.parent_tags (name)
+VALUES ('Cuisine'), ('Course')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.tags (parent_tag_id, name)
+SELECT parent.id, entry.name
+FROM (VALUES
+    ('Cuisine', 'American'), ('Cuisine', 'British'), ('Cuisine', 'Chinese'),
+    ('Cuisine', 'Croatian'), ('Cuisine', 'French'), ('Cuisine', 'Greek'),
+    ('Cuisine', 'Indian'), ('Cuisine', 'Italian'), ('Cuisine', 'Japanese'),
+    ('Cuisine', 'Korean'), ('Cuisine', 'Lebanese'), ('Cuisine', 'Mediterranean'),
+    ('Cuisine', 'Mexican'), ('Cuisine', 'Moroccan'), ('Cuisine', 'Spanish'),
+    ('Cuisine', 'Thai'), ('Cuisine', 'Turkish'), ('Cuisine', 'Vietnamese'),
+    ('Course', 'Main dish'), ('Course', 'Side dish'), ('Course', 'Starter'), ('Course', 'Dessert')
+) AS entry(parent_name, name)
+JOIN public.parent_tags AS parent ON parent.name = entry.parent_name
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.recipe_tags (recipe_id, tag_id)
+SELECT assignment.recipe_id::uuid, tag.id
+FROM (VALUES
+    ('20000000-0000-4000-8000-000000000001', 'Cuisine', 'Italian'),
+    ('20000000-0000-4000-8000-000000000001', 'Course', 'Main dish'),
+    ('20000000-0000-4000-8000-000000000002', 'Cuisine', 'Mediterranean'),
+    ('20000000-0000-4000-8000-000000000002', 'Course', 'Side dish')
+) AS assignment(recipe_id, parent_name, tag_name)
+JOIN public.parent_tags AS parent ON parent.name = assignment.parent_name
+JOIN public.tags AS tag ON tag.parent_tag_id = parent.id AND tag.name = assignment.tag_name
+ON CONFLICT DO NOTHING;
+
+--Make seeded ingredients available before the first scheduled refresh.
+REFRESH MATERIALIZED VIEW public.ingredient_suggestions;

@@ -36,7 +36,8 @@ data class RecipeDTO(
     val isPrivate: Boolean,
     val version: Long,
     val likedByViewer: Boolean,
-    val isDraft: Boolean
+    val isDraft: Boolean,
+    val tags: List<RecipeTag>
 )
 
 /**

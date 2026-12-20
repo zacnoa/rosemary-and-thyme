@@ -5,6 +5,7 @@ import DockProvider, { DockModule } from "../shared/dock-context/dockContext"
 import DockNavigation from "../shared/dock-context/dockNavigation"
 import { RecipeContext } from "./recipeContext"
 import { recipeContentLayout } from "./recipeStyles"
+import RecipeTagsLayout, { RecipeTags } from "./recipeTags"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
 import RecipeInformationLayout, {
   RecipeIngredients,
@@ -166,6 +167,9 @@ export default function RecipeContent() {
           }
         />
         <RecipeSideNotesLayout notes={<RecipeSideNotes text={recipe.sideNote} />} />
+        <Show when={recipe.tags?.length && recipe.tags}>
+          {(tags) => <RecipeTagsLayout tags={<RecipeTags tags={tags()} />} />}
+        </Show>
       </article>
     </DockProvider>
   )

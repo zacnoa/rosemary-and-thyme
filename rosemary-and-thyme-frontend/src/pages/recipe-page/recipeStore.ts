@@ -1,5 +1,6 @@
 import { createMemo, createSignal, createStore, onCleanup } from "solid-js"
 import { getRecipeSaveContent, validateRecipeSaveContent, type RecipeSaveContent } from "./recipeSaveContent"
+import type { RecipeTag } from "../shared/recipeTagCatalog"
 import { putRecipe, requestRecipeImageUploads } from "./saveRecipe"
 
 const maxImageBytes = 10 * 1024 * 1024
@@ -45,6 +46,8 @@ export interface RecipeDTO {
   sideNote: string,
   createdDate: Date,
 
+  tags?: RecipeTag[],
+  tagIds?: string[],
   images: Record<string, ImageDTO>,
   ingredients: Record<string, IngredientDTO>,
   instructions: Record<string, InstructionDTO>,
@@ -397,6 +400,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     saving,
     save,
     setTitle,
+    setTagIds: (tagIds: string[]) => setRecipe(draft => { draft.tagIds = tagIds }),
     addHeroImage,
     removeHeroImage,
     setDescription,

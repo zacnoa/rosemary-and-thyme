@@ -45,8 +45,8 @@ function RecipeEditorAccess() {
         <DockProvider>
           <DockNavigation />
           <RecipeSaveDock />
+          <RecipeEdit />
         </DockProvider>
-        <RecipeEdit />
       </NotificationProvider>
     </Show>
   )
