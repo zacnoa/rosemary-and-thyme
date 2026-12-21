@@ -1,23 +1,15 @@
-import { onCleanup, onSettled, ParentProps, Show } from "solid-js";
+import { Show, type ParentProps } from "solid-js"
 
-
-
-/**
- * Renders the shared error layout.
- *
- * @param props - Title, optional HTTP status, and child content.
- * @returns The error page JSX.
- */
-export default function ErrorPage(props: { status?: number, title: string } & ParentProps) {
-  onSettled(() => console.debug("ErrorPage mounted"))
-  onCleanup(() => console.debug("ErrorPage disposed"))
+/** Renders the shared error layout with an optional HTTP status. */
+export default function ErrorPage(props: ParentProps<{ status?: number; title: string }>) {
+  const errorLayout = "mx-auto w-full max-w-2xl space-y-3 px-4 py-8 sm:px-6 sm:py-12"
 
   return (
-    <section>
+    <section class={errorLayout} aria-label={props.title}>
       <Show when={props.status !== undefined}>
-        <p>{props.status}</p>
+        <p class="text-sm">{props.status}</p>
       </Show>
-      <h1>{props.title}</h1>
+      <h1 class="text-3xl font-semibold">{props.title}</h1>
       {props.children}
     </section>
   )

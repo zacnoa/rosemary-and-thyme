@@ -6,7 +6,8 @@ import { createHttpError } from "../error-page/createHttpError";
 export interface User {
   id: string,
   username: string,
-  email: string
+  email: string,
+  deletionScheduledFor: string | null
 }
 type UserResult =
   | { ok: true; user: User }

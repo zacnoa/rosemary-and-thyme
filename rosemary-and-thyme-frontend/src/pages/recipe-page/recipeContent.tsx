@@ -105,7 +105,7 @@ export default function RecipeContent() {
       </Show>
       <article class={recipeContentLayout}>
         <RecipeHeader
-          title={<RecipeTitle title={recipe.title} />}
+          title={<RecipeTitle title={recipe.title} showPrivate={recipe.isPrivate && user()?.id === recipe.userId} />}
           stats={
             <RecipeStats
               likes={recipe.likes}

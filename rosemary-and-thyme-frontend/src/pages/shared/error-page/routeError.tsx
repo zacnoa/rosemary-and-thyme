@@ -1,44 +1,33 @@
+import { Show } from "solid-js"
 import Button from "../button"
-import { buttonDecoration } from "../../recipe-page/recipeStyles"
-import { createMemo, Match, Switch } from "solid-js"
 import ErrorPage from "./errorPage"
-import { paths } from "../../../router"
 
 export type ErrorWithStatus = { status: number }
 
-/**
- * Selects an error view based on the HTTP status.
- * SSR hydration can restore the error as a plain Error, so the view uses its numeric status.
- *
- * @param props - Caught error and error boundary reset callback.
- * @returns The matching error view or a generic error page.
- */
-export default function RouteError(props: { error: unknown, reset: () => void }) {
-  const status = createMemo<number | undefined>(() => {
+/** Displays a route failure in place and lets the error boundary retry loading. */
+export default function RouteError(props: {
+  error: unknown
+  reset: () => void
+  title?: string
+  notFoundTitle?: string
+}) {
+  const status = () => {
     const value = (props.error as Partial<ErrorWithStatus> | null | undefined)?.status
     return typeof value === "number" ? value : undefined
-  })
-
-  const genericError = () => (
-    <ErrorPage title="Something went wrong">
-      <Button decoration={buttonDecoration} onClick={() => props.reset()}>Try again</Button>
-    </ErrorPage>
-  )
+  }
+  const linkLayout = "inline-flex min-h-11 items-center underline underline-offset-4"
+  const retryDecoration = "border-orange bg-background hover:bg-orange/10"
 
   return (
-    <Switch fallback={genericError()}>
-      <Match when={status() === undefined}>
-        {genericError()}
-      </Match>
-      <Match when={status() === 404}>
-        <ErrorPage status={404} title="Recipe is not found">
-          <section>
-            <p>This is not the recipe you are looking for</p>
-            <p>Check if the address is correct</p>
-            <a href={paths}>Back to main page</a>
-          </section>
-        </ErrorPage>
-      </Match>
-    </Switch>
+    <Show when={status() === 404} fallback={
+      <ErrorPage status={status()} title={props.title ?? "Something went wrong"}>
+        <Button decoration={retryDecoration} onClick={() => props.reset()}>Try again</Button>
+      </ErrorPage>
+    }>
+      <ErrorPage status={404} title={props.notFoundTitle ?? "Page not found"}>
+        <p>Check that the address is correct.</p>
+        <a href="/" class={linkLayout}>Back to main page</a>
+      </ErrorPage>
+    </Show>
   )
 }

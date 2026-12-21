@@ -11,6 +11,7 @@ import styles from "./notificationBubble.module.css"
 export default function NotificationBubble(props: {
   notification: Notification
   exiting: boolean
+  inline: boolean
   dismiss: () => void
   onExited: () => void
 }) {
@@ -19,6 +20,8 @@ export default function NotificationBubble(props: {
     warning: "bg-light-orange text-[#1f1f1f]",
     error: "bg-red text-white",
   }
+  const bubbleLayout = "flex items-start gap-1 rounded-xl py-1.5 pr-1.5 pl-4 text-sm leading-relaxed sm:text-base"
+  const floatingLayout = "fixed inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto max-w-88"
   const multiline = () => props.notification.message.includes("\n")
   let bubble!: HTMLDivElement
 
@@ -37,7 +40,8 @@ export default function NotificationBubble(props: {
       aria-label="Notification"
       inert={props.exiting}
       class={[
-        "fixed inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto flex max-w-88 items-start gap-1 rounded-xl py-1.5 pr-1.5 pl-4 text-sm leading-relaxed sm:text-base",
+        bubbleLayout,
+        !props.inline && floatingLayout,
         severityDecoration[props.notification.severity],
         props.exiting ? styles.exit : styles.enter,
       ]}

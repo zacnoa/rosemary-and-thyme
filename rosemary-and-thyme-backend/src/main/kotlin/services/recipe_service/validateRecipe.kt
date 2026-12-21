@@ -116,6 +116,12 @@ private fun validateRecipeData(
     if (ingredients.values.any { it.name.length > 40 }) {
         messages.add("ingredient name should not be longer than 40 characters")
     }
+    if (ingredients.values.any { it.unit.length > 32 }) {
+        messages.add("Ingredient units must be at most 32 characters")
+    }
+    if (ingredients.values.any { !it.amount.isFinite() }) {
+        messages.add("Every ingredient amount must be a finite number")
+    }
     if (instructions.values.any { it.text.length > 1000 }) {
         messages.add("No instruction should be longer than a 1000 characters")
     }

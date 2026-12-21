@@ -33,8 +33,9 @@ fun Route.userRoutes() {
         }
         // Schedules the authenticated account for deletion after 30 days.
         post("/delete") {
-            Service.userService.requestUserDelete(checkNotNull(call.principal<UserPrincipal>()))
-            call.respond(HttpStatusCode.OK)
+            val principal = checkNotNull(call.principal<UserPrincipal>())
+            val requestedAt = Service.userService.requestUserDelete(principal)
+            call.respond(HttpStatusCode.OK, principal.copy(deletionRequestedAt = requestedAt).toDTO())
         }
         // Cancels the authenticated account's pending deletion.
         delete("/delete") {

@@ -75,6 +75,42 @@ test("adds ingredients with individual requirements and removes them from the su
   }
 })
 
+test("removes a filter restored from the URL on the first pointer click", () => {
+  const view = render(() => (
+    <RecipeSearchForm
+      title="Search recipes"
+      path="/recipes"
+      query=""
+      filters={{
+        tagIds: [],
+        difficulty: "",
+        sort: "most-liked",
+        ingredients: [
+          { name: "garlic", requirement: "required" },
+          { name: "olive oil", requirement: "optional" },
+        ],
+      }}
+      onSubmit={() => true}
+    />
+  ))
+
+  try {
+    const input = view.getByRole("textbox", { name: "Ingredients" }) as HTMLInputElement
+    const remove = view.getByRole("button", { name: "Remove garlic" })
+    remove.focus()
+    remove.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
+    flush()
+
+    expect(view.queryByRole("button", { name: "Remove garlic" })).toBeNull()
+    const submitted = new FormData(input.form!)
+    expect(submitted.has("ingredient")).toBe(false)
+    expect(submitted.getAll("optionalIngredient")).toEqual(["olive oil"])
+    expect(document.activeElement).not.toBe(input)
+  } finally {
+    view.unmount()
+  }
+})
+
 test("closes the filter panel only when Apply succeeds", () => {
   const submit = vi.fn((event: SubmitEvent) => {
     event.preventDefault()

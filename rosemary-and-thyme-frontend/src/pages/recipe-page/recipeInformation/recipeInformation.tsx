@@ -2,6 +2,7 @@ import Button from "../../shared/button"
 import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
+import { maxIngredientUnitLength } from "../recipeSaveContent"
 import type { IngredientDTO } from "../recipeStore"
 import { addItemButtonDecoration, editFieldLayout, editInputLayout, buttonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../recipeStyles"
 
@@ -112,7 +113,7 @@ export function RecipeIngredients(
                 {props.portionScale === 1
                   ? ingredient().amount
                   : scaledAmountFormat.format(ingredient().amount * props.portionScale)}{" "}
-                {ingredient().name}
+                {ingredient().unit ? `${ingredient().unit} ` : ""}{ingredient().name}
               </li>
             )}
           </Show>
@@ -149,22 +150,25 @@ export function RecipeInformation(
 }
 
 /**
- * Edits the ordered ingredient list, including names, quantities, and add or remove actions.
+ * Edits the ordered ingredient list, including names, quantities, units, and add or remove actions.
  *
  * @param {object} props - Component props.
  * @param {Record<string, IngredientDTO>} props.ingredients - Ingredient records keyed by ID.
  * @param {string[]} props.ingredientsOrder - Ingredient IDs in edit order.
- * @param {(id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount">>) => void} props.editIngredient - Updates the supplied fields for the ingredient ID.
+ * @param {(id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>) => void} props.editIngredient - Updates the supplied fields for the ingredient ID.
  * @param {() => void} props.addIngredient - Appends an ingredient.
  * @param {(ingredientId: string) => void} props.removeIngredient - Removes an ingredient by ID.
  */
 export function RecipeIngredientsEdit(props: {
   ingredients: Record<string, IngredientDTO>
   ingredientsOrder: string[]
-  editIngredient: (id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount">>) => void
+  editIngredient: (id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>) => void
   addIngredient: () => void
   removeIngredient: (ingredientId: string) => void
 }) {
+  const ingredientRowLayout = "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2"
+  const ingredientFieldsLayout = "grid min-w-0 grid-cols-2 gap-2"
+  const measurementLabelLayout = "min-w-0 text-sm"
 
   return (
     <>
@@ -173,37 +177,53 @@ export function RecipeIngredientsEdit(props: {
           {(id, index) => (
             <Show when={props.ingredients[id]}>
               {ingredient => (
-                <li class={editRowLayout}>
-                  <label class="min-w-0 flex-1">
-                    <span class="sr-only">Ingredient {index() + 1} name</span>
-                    <textarea
-                      class={editFieldLayout}
-                      rows={1}
-                      value={ingredient().name}
-                      onChange={event => props.editIngredient(id, {
-                        name: event.currentTarget.value,
-                      })}
-                    />
-                  </label>
-                  <label class="w-1/3 min-w-0">
-                    <span class="sr-only">Ingredient {index() + 1} amount</span>
-                    <input
-                      class={editInputLayout}
-                      type="text"
-                      inputmode="decimal"
-                      value={ingredient().amount}
-                      onChange={event => {
-                        const input = event.currentTarget
-                        const value = input.value.trim().replace(",", ".")
-                        const amount = Number(value)
-                        if (value !== "" && Number.isFinite(amount)) {
-                          props.editIngredient(id, { amount })
-                        } else {
-                          input.value = String(ingredient().amount)
-                        }
-                      }}
-                    />
-                  </label>
+                <li class={ingredientRowLayout}>
+                  <div class={ingredientFieldsLayout}>
+                    <label class="col-span-2 min-w-0">
+                      <span class="sr-only">Ingredient {index() + 1} name</span>
+                      <textarea
+                        class={editFieldLayout}
+                        rows={1}
+                        value={ingredient().name}
+                        onChange={event => props.editIngredient(id, {
+                          name: event.currentTarget.value,
+                        })}
+                      />
+                    </label>
+                    <label class={measurementLabelLayout}>
+                      <span class="sr-only">Ingredient {index() + 1} </span>Amount
+                      <input
+                        class={editInputLayout}
+                        type="text"
+                        inputmode="decimal"
+                        value={ingredient().amount}
+                        onChange={event => {
+                          const input = event.currentTarget
+                          const value = input.value.trim().replace(",", ".")
+                          const amount = Number(value)
+                          if (value !== "" && Number.isFinite(amount)) {
+                            props.editIngredient(id, { amount })
+                          } else {
+                            input.value = String(ingredient().amount)
+                          }
+                        }}
+                      />
+                    </label>
+                    <label class={measurementLabelLayout}>
+                      <span class="sr-only">Ingredient {index() + 1} </span>Unit
+                      <input
+                        class={editInputLayout}
+                        type="text"
+                        maxlength={maxIngredientUnitLength}
+                        value={ingredient().unit ?? ""}
+                        onChange={event => {
+                          const input = event.currentTarget
+                          input.value = input.value.trim()
+                          props.editIngredient(id, { unit: input.value })
+                        }}
+                      />
+                    </label>
+                  </div>
                   <Button
                     square
                     decoration={deleteButtonDecoration}

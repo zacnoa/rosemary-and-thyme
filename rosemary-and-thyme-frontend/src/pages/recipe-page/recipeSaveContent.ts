@@ -22,6 +22,8 @@ export function getRecipeSaveContent(recipe: RecipeDTO) {
 
 export type RecipeSaveContent = ReturnType<typeof getRecipeSaveContent>
 
+export const maxIngredientUnitLength = 32
+
 const uuidGroups = /^\+?[0-9a-f]+(?:-\+?[0-9a-f]+){4}$/i
 
 function isUuid(id: string) {
@@ -92,6 +94,9 @@ export function validateRecipeSaveContent(content: RecipeSaveContent) {
   }
   if (!Number.isInteger(content.portions) || content.portions < -32768 || content.portions > 32767) {
     errors.push("Enter a whole number of portions between −32,768 and 32,767.")
+  }
+  if (ingredients.some(([, ingredient]) => (ingredient.unit?.length ?? 0) > maxIngredientUnitLength)) {
+    errors.push("Shorten ingredient units to 32 characters or fewer.")
   }
   if (ingredients.some(([, ingredient]) => !Number.isFinite(ingredient.amount))) {
     errors.push("Enter a valid amount for every ingredient.")

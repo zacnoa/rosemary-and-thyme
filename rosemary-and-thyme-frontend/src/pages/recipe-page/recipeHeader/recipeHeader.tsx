@@ -12,10 +12,18 @@ const headerEditFieldWrapper = "block p-2"
  *
  * @param {object} props - Component props.
  * @param {string} props.title - Title shown in the viewer.
+ * @param {boolean} [props.showPrivate] - Shows the private label to the owner.
  */
-export function RecipeTitle(props: { title: string }) {
+export function RecipeTitle(props: { title: string; showPrivate?: boolean }) {
+  const privateLabelLayout = "w-fit rounded-md border border-foreground/50 px-2 py-1 text-sm"
+
   return (
-    <h1 class={[recipeTitleText, "wrap-break-word"]}>{props.title}</h1>
+    <div class="mt-auto space-y-2 pb-1">
+      <h1 class={[recipeTitleText, "wrap-break-word"]}>{props.title}</h1>
+      <Show when={props.showPrivate}>
+        <p class={privateLabelLayout}>Private</p>
+      </Show>
+    </div>
   )
 }
 
@@ -40,7 +48,7 @@ function RecipeStat(props: {
   pressed?: boolean
   onClick?: () => void
 }) {
-  const statSpacing = "gap-1! border-transparent px-1!"
+  const statLayout = "min-h-8! w-full gap-1! border-transparent px-1! py-0!"
   const statButtonDecoration = "bg-transparent enabled:hover:text-foreground2 enabled:active:opacity-70 motion-safe:transition-[scale,opacity] motion-safe:enabled:active:scale-95"
 
   return (
@@ -48,14 +56,14 @@ function RecipeStat(props: {
       <dt class="sr-only">{props.label}</dt>
       <dd>
         <Show when={props.onClick} fallback={
-          <span class={[statSpacing, "flex items-center border"]}>
+          <span class={[statLayout, "flex items-center border"]}>
             {props.icon}
             <span class="min-w-0 break-all">{props.count}</span>
           </span>
         }>
           <Button
             decoration={statButtonDecoration}
-            class={`${statSpacing} max-w-full disabled:cursor-wait disabled:opacity-60`}
+            class={`${statLayout} disabled:cursor-wait disabled:opacity-60`}
             aria-label={`${props.actionLabel} (${props.count})`}
             aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
             disabled={props.pending}
@@ -209,7 +217,7 @@ export default function RecipeHeaderLayout(props: {
   return (
     <header>
       <div class={rowLayout}>
-        <div class={[columnLayout, leftColumn, bottomBorder]}>{props.title}</div>
+        <div class={[columnLayout, leftColumn, bottomBorder, "flex flex-col"]}>{props.title}</div>
         <div class={[columnLayout, rightColumn, bottomBorder, "grid place-items-center px-1"]}>{props.stats}</div>
       </div>
       <div class={rowLayout}>

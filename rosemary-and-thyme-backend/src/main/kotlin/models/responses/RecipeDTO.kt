@@ -56,12 +56,18 @@ data class RecipeContentDTO(
     val heroImagesOrder: List<String> = emptyList()
 )
 
-/** Ingredient used by a recipe. */
+/**
+ * Ingredient used by a recipe.
+ *
+ * @property amount numeric quantity in the unit supplied by the recipe author
+ * @property unit optional free-text measurement unit, separate from the ingredient name
+ */
 @Serializable
 data class IngredientDTO(
     val id: String,
     val name: String,
-    val amount: Double
+    val amount: Double,
+    val unit: String = ""
 )
 
 /** Recipe instruction with references to its associated images. */

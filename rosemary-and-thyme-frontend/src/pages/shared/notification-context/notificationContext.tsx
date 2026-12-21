@@ -1,76 +1,88 @@
+import { Portal } from "@solidjs/web"
 import { createContext, createSignal, onCleanup, Show, type Accessor, type ParentProps } from "solid-js"
 import NotificationBubble from "./notificationBubble"
 
-
 export interface Notification {
-  message: string,
-  severity: 'error' | 'info' | 'warning',
+  message: string
+  severity: "error" | "info" | "warning"
   /** Time before automatic dismissal. Omit to keep the message visible until dismissed or replaced. */
   miliseconds?: number
 }
 
-
 export const NotificationContext = createContext<{
-  notification: Accessor<Notification | null>,
-  /** Replaces the current notification and clears its previous timer. */
-  notify: (notification: Notification) => void,
-  /** Clears the timer and starts the exit animation. */
-  dismiss: () => void
+  notification: Accessor<Notification | null>
+  /** Shows a notification and returns a callback to dismiss that entry alone. */
+  notify: (notification: Notification, mount?: HTMLElement) => () => void
+  /** Dismisses the active notification, optionally only if it belongs to this container. */
+  dismiss: (mount?: HTMLElement) => void
 }>()
 
-
-/**
- * Provides and renders a single notification with optional automatic dismissal.
- *
- * @param props - Child content.
- * @returns The notification context provider and its children.
- */
+/** Provides one notification across the app, including inside native modal dialogs. */
 export default function NotificationProvider(props: ParentProps) {
-  const [entry, setEntry] = createSignal<{ notification: Notification; exiting: boolean } | null>(null)
+  const [entry, setEntry] = createSignal<{ notification: Notification; exiting: boolean; mount?: HTMLElement } | null>(null)
   const notification = () => {
     const current = entry()
     return current && !current.exiting ? current.notification : null
   }
-  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  let activeNotification: Notification | undefined
+  let activeMount: HTMLElement | undefined
 
   onCleanup(() => clearTimeout(timeout))
 
-  /** Stops the timer and starts the exit animation. */
-  const dismiss = () => {
+  function dismiss(mount?: HTMLElement) {
+    if (mount && activeMount !== mount) return
+
     clearTimeout(timeout)
     timeout = undefined
+    activeNotification = undefined
+    activeMount = undefined
     setEntry(current => current && !current.exiting ? { ...current, exiting: true } : current)
   }
 
-  /**
-   * Replaces the current notification and starts a timer if a duration was supplied.
-   *
-   * @param notification - Message, severity, and duration in milliseconds.
-   */
-  const notify = (notification: Notification) => {
+  function notify(message: Notification, mount?: HTMLElement) {
     clearTimeout(timeout)
-    setEntry({ notification: { ...notification }, exiting: false })
-    timeout = notification.miliseconds === undefined
-      ? undefined
-      : setTimeout(dismiss, notification.miliseconds)
+    const item = { ...message }
+    activeNotification = item
+    activeMount = mount
+    setEntry({ notification: item, exiting: false, mount })
+
+    function dismissItem() {
+      if (activeNotification === item) dismiss()
+    }
+
+    timeout = item.miliseconds === undefined ? undefined : setTimeout(dismissItem, item.miliseconds)
+    return dismissItem
   }
 
-  function finishExit(notification: Notification) {
-    setEntry(current => current?.notification === notification && current.exiting ? null : current)
+  function renderBubble(item: Notification, inline: boolean) {
+    return (
+      <NotificationBubble
+        notification={item}
+        exiting={entry()?.exiting ?? false}
+        inline={inline}
+        dismiss={() => dismiss()}
+        onExited={() => setEntry(current => current?.notification === item && current.exiting ? null : current)}
+      />
+    )
   }
 
   return (
     <NotificationContext value={{ notification, notify, dismiss }}>
       {props.children}
-      <div role="status" aria-atomic="true" class="sr-only">{notification()?.message}</div>
+      <div role="status" aria-atomic="true" class="sr-only">
+        {entry()?.mount ? undefined : notification()?.message}
+      </div>
       <Show when={entry()?.notification} keyed>
         {item => (
-          <NotificationBubble
-            notification={item}
-            exiting={entry()?.exiting ?? false}
-            dismiss={dismiss}
-            onExited={() => finishExit(item)}
-          />
+          <Show when={entry()?.mount} keyed fallback={renderBubble(item, false)}>
+            {mount => (
+              <Portal mount={mount}>
+                <span role="alert" class="sr-only">{notification()?.message}</span>
+                {renderBubble(item, true)}
+              </Portal>
+            )}
+          </Show>
         )}
       </Show>
     </NotificationContext>

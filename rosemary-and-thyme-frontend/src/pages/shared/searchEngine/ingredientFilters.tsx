@@ -41,16 +41,23 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
     input.focus()
   }
 
-  function removeIngredient(ingredient: IngredientFilter) {
-    setDraft(ingredients().filter(item => item !== ingredient))
+  function removeIngredient(ingredient: IngredientFilter, moveFocus: boolean) {
+    setDraft(ingredients().filter(item =>
+      item.name !== ingredient.name || item.requirement !== ingredient.requirement
+    ))
     input.setCustomValidity("")
-    input.focus()
+    if (moveFocus) input.focus()
   }
+
+  const ingredientControlsLayout = "grid max-w-xl grid-cols-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+  const ingredientInputLayout = "col-span-2 min-h-11 min-w-0 rounded-md border border-background/55 bg-transparent px-3 placeholder:text-background/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background sm:col-span-1"
+  const requirementSelectLayout = "min-h-11 justify-self-start rounded-md border border-background/55 bg-foreground2 px-3 text-sm text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+  const addIngredientDecoration = "border-background/55 text-background hover:bg-background/10 focus-visible:outline-background! disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
 
   return (
     <div class="min-w-0">
       <label for={inputId} class="mb-1 block">Ingredients</label>
-      <div class="grid max-w-xl grid-cols-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+      <div class={ingredientControlsLayout}>
         <input
           ref={input}
           id={inputId}
@@ -70,21 +77,21 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
               addIngredient()
             }
           }}
-          class="col-span-2 min-h-11 min-w-0 rounded-md border border-background/55 bg-transparent px-3 placeholder:text-background/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background sm:col-span-1"
+          class={ingredientInputLayout}
         />
         <select
           name="ingredientRequirement"
           aria-label="Ingredient requirement"
           value={optional() ? "optional" : "required"}
           onChange={(event) => setOptional(event.currentTarget.value === "optional")}
-          class="min-h-11 justify-self-start rounded-md border border-background/55 bg-foreground2 px-3 text-sm text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+          class={requirementSelectLayout}
         >
           <option value="required">Required</option>
           <option value="optional">Optional</option>
         </select>
         <Button
           class="justify-self-start"
-          decoration="border-background/55 text-background hover:bg-background/10 focus-visible:outline-background! disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
+          decoration={addIngredientDecoration}
           disabled={!name().trim()}
           onClick={addIngredient}
         >
@@ -96,7 +103,7 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
       <Show when={ingredients().length > 0}>
         <ul aria-label="Selected ingredients" class="mt-3 flex flex-wrap gap-2">
           <For each={ingredients()}>
-            {(ingredient) => <IngredientChip ingredient={ingredient} onRemove={() => removeIngredient(ingredient)} />}
+            {(ingredient) => <IngredientChip ingredient={ingredient} onRemove={moveFocus => removeIngredient(ingredient, moveFocus)} />}
           </For>
         </ul>
       </Show>
@@ -104,9 +111,12 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
   )
 }
 
-function IngredientChip(props: { ingredient: IngredientFilter; onRemove: () => void }) {
+function IngredientChip(props: { ingredient: IngredientFilter; onRemove: (moveFocus: boolean) => void }) {
+  const chipLayout = "grid max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-md border border-background/45 bg-background/10"
+  const removeIngredientLayout = "grid size-11 cursor-pointer place-items-center rounded-e-md text-background text-shadow-none hover:bg-background/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-background"
+
   return (
-    <li class="grid max-w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-md border border-background/45 bg-background/10">
+    <li class={chipLayout}>
       <span class="min-w-0 py-1 ps-3">
         <span class="block text-sm font-medium wrap-anywhere">{props.ingredient.name}</span>
         <span class="block text-xs text-background/85">{props.ingredient.requirement === "required" ? "Required" : "Optional"}</span>
@@ -114,8 +124,8 @@ function IngredientChip(props: { ingredient: IngredientFilter; onRemove: () => v
       <button
         type="button"
         aria-label={`Remove ${props.ingredient.name}`}
-        onClick={() => props.onRemove()}
-        class="grid size-11 cursor-pointer place-items-center rounded-e-md text-background text-shadow-none hover:bg-background/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-background"
+        onClick={event => props.onRemove(event.detail === 0)}
+        class={removeIngredientLayout}
       >
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M6 6l12 12M18 6 6 18" />

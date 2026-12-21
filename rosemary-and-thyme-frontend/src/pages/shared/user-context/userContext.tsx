@@ -1,7 +1,7 @@
-import { createContext, createMemo, type Accessor, type ParentProps } from "solid-js"
+import { createContext, createMemo, type Accessor, type ParentProps, type Refreshable } from "solid-js"
 import { getAboutMe, type User } from "./getAboutMe"
 
-export const UserContext = createContext<Accessor<User | null>>()
+export const UserContext = createContext<Refreshable<Accessor<User | null>>>()
 
 /**
  * Exposes an accessor for the current user or null through context.

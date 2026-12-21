@@ -1,4 +1,4 @@
-import { useContext } from "solid-js"
+import { createUniqueId, useContext } from "solid-js"
 import Button from "../shared/button"
 import { DockModule } from "../shared/dock-context/dockContext"
 import DockIcon from "../shared/dock-context/dockIcon"
@@ -9,9 +9,12 @@ import { RecipeContext } from "./recipeContext"
 
 /** Displays save status and reports the result of saving the current recipe. */
 export default function RecipeSaveDock() {
-  const { recipe, changed, saving, save } = useContext(RecipeContext)
+  const { recipe, changed, saving, save, setIsPrivate } = useContext(RecipeContext)
   const { notify } = useContext(NotificationContext)
   const user = useContext(UserContext)
+  const visibilityHelpId = createUniqueId()
+  const visibilitySelectLayout = "min-h-11 w-full rounded-md border border-background/45 bg-foreground2 px-3 text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background disabled:opacity-60"
+  const saveButtonDecoration = `${dockButtonDecoration} border-background/45 disabled:cursor-default disabled:opacity-60`
   const canSave = () => user()?.id === recipe.userId
 
   function reportErrors(errors: string[]) {
@@ -68,8 +71,23 @@ export default function RecipeSaveDock() {
                 ? "You have unsaved changes."
                 : "All changes are saved."}
           </p>
+          <label class="grid gap-1">
+            Visibility
+            <select
+              class={visibilitySelectLayout}
+              aria-describedby={visibilityHelpId}
+              disabled={!canSave() || saving()}
+              onChange={event => setIsPrivate(event.currentTarget.value === "private")}
+            >
+              <option value="public" selected={!recipe.isPrivate}>Public</option>
+              <option value="private" selected={recipe.isPrivate}>Private</option>
+            </select>
+          </label>
+          <p id={visibilityHelpId} class="text-sm">
+            {recipe.isPrivate ? "Only you can open this recipe." : "Anyone can find and open the published recipe."}
+          </p>
           <Button
-            decoration={`${dockButtonDecoration} border-background/45 disabled:cursor-default disabled:opacity-60`}
+            decoration={saveButtonDecoration}
             disabled={!canSave() || !changed() || saving()}
             onClick={() => void saveChanges()}
           >

@@ -1,22 +1,17 @@
+import { Meta } from "@solidjs/meta"
+import LandingPage from "../pages/landing-page/landingPage"
 import DockProvider from "../pages/shared/dock-context/dockContext"
 import DockNavigation from "../pages/shared/dock-context/dockNavigation"
 import UserProvider from "../pages/shared/user-context/userContext"
 
 export default function MainPage() {
-
   return (
     <UserProvider>
+      <Meta name="description" content="Rosemary & Thyme is a digital notebook to write, organize, and find the recipes you make." />
       <DockProvider>
         <DockNavigation />
-        <main>
-          <p>Rosemary & Thyme</p>
-          <p>by zacnoa</p>
-          <a href="/recipes/20000000-0000-4000-8000-000000000099">
-            Test recipe 404
-          </a>
-        </main>
+        <LandingPage />
       </DockProvider>
     </UserProvider>
   )
-
 }

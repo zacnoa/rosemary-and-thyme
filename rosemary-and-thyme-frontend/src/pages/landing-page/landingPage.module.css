@@ -1,0 +1,6 @@
+.heading {
+  text-shadow:
+    -0.04em 0.04em 0 var(--color-orange),
+    -0.08em 0.08em 0 var(--color-green),
+    -0.12em 0.12em 0 var(--color-blue);
+}

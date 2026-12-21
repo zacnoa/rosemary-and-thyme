@@ -15,13 +15,15 @@ export default function RecipeTagsLayout(props: { tags: JSX.Element }) {
 }
 
 export function RecipeTags(props: { tags: RecipeTag[] }) {
+  const tagLinkLayout = "inline-flex min-h-11 max-w-full items-center rounded-md border border-foreground/50 px-3 text-sm wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+
   return (
     <ul class="flex flex-wrap gap-2">
       <For each={props.tags}>
         {(tag) => (
           <li class="min-w-0">
             <a
-              class="inline-flex min-h-11 max-w-full items-center rounded-md border border-foreground/50 px-3 text-sm wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              class={tagLinkLayout}
               href={`/recipes?${new URLSearchParams({ tag: tag.id })}`}
             >{tag.name}</a>
           </li>

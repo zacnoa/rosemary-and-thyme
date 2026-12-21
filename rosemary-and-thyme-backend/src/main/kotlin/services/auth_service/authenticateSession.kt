@@ -18,7 +18,7 @@ import java.time.OffsetDateTime
  * @return the authenticated [UserPrincipal], or `null` when the session is invalid or expired
  */
 suspend fun AuthService.authenticateSession(cookie: String): UserPrincipal? = withContext(Dispatchers.IO) {
-    Service.dsl.select(USERS.ID, USERS.USERNAME, USERS.EMAIL)
+    Service.dsl.select(USERS.ID, USERS.USERNAME, USERS.EMAIL, USERS.DELETION_REQUESTED_AT)
         .from(SESSIONS)
         .join(USERS)
         .on(USERS.ID.eq(SESSIONS.USER_ID))

@@ -1,6 +1,8 @@
-import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js"
+import { createMemo, createSignal, Errored, For, Loading, onCleanup, Show, useContext } from "solid-js"
 import { buttonDecoration } from "../../recipe-page/recipeStyles"
 import Button from "../button"
+import { NotificationContext } from "../notification-context/notificationContext"
+import NotifyError from "../notification-context/notifyError"
 import RecipeCard from "./recipeCard"
 import { searchRecipes, type RecipeFeedItem } from "./searchRecipes"
 
@@ -33,7 +35,9 @@ export default function SearchEngine(props: { query: string; limit?: number; own
 
       <Show when={criteria()} keyed>
         {(search) => (
-          <Errored fallback={() => <p role="alert">Could not search recipes.</p>}>
+          <Errored fallback={(_, reset) => (
+            <NotifyError message="Could not search recipes. Try again." retry={reset} retryLabel="Retry search" />
+          )}>
             <Loading fallback={<p role="status">Searching recipes…</p>}>
               <SearchResults {...search} />
             </Loading>
@@ -57,7 +61,10 @@ function SearchResults(props: { query: string; limit: number; ownOnly: boolean; 
     nextCursor: string | null
   }>()
   const [loadingMore, setLoadingMore] = createSignal(false)
-  const [loadMoreError, setLoadMoreError] = createSignal(false)
+  const { notify, dismiss } = useContext(NotificationContext)
+  let active = true
+  let loading = false
+  onCleanup(() => { active = false })
 
   const cards = createMemo(() => [...firstPage().items, ...(loaded()?.items ?? [])])
 
@@ -68,21 +75,24 @@ function SearchResults(props: { query: string; limit: number; ownOnly: boolean; 
 
   async function loadMore() {
     const cursor = nextCursor()
-    if (!cursor || loadingMore()) return
+    if (!cursor || loading) return
 
+    loading = true
     setLoadingMore(true)
-    setLoadMoreError(false)
+    dismiss()
 
     try {
       const page = await searchRecipes(props.query, props.limit, cursor, props.ownOnly, props.filters)
+      if (!active) return
       setLoaded((previous) => ({
         items: [...(previous?.items ?? []), ...page.items],
         nextCursor: page.nextCursor,
       }))
     } catch {
-      setLoadMoreError(true)
+      if (active) notify({ message: "Could not load more recipes. Try again.", severity: "error" })
     } finally {
-      setLoadingMore(false)
+      loading = false
+      if (active) setLoadingMore(false)
     }
   }
 
@@ -94,10 +104,6 @@ function SearchResults(props: { query: string; limit: number; ownOnly: boolean; 
             {(recipe) => <li><RecipeCard recipe={recipe} /></li>}
           </For>
         </ul>
-      </Show>
-
-      <Show when={loadMoreError()}>
-        <p role="alert">Could not load more recipes. Please try again.</p>
       </Show>
 
       <Show when={nextCursor()}>

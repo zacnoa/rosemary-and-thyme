@@ -66,6 +66,7 @@ export interface IngredientDTO {
   id: string,
   name: string,
   amount: number
+  unit?: string
 }
 export interface InstructionDTO {
   id: string,
@@ -195,6 +196,10 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const setTitle = (title: string) => {
     setRecipe(draft => { draft.title = title })
   }
+  const setIsPrivate = (isPrivate: boolean) => {
+    setRecipe(draft => { draft.isPrivate = isPrivate })
+  }
+
   /**
    * Adds a hero image with a local preview.
    *
@@ -297,11 +302,11 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
    * Updates the supplied fields of an existing ingredient.
    *
    * @param {string} ingredientId - Ingredient identifier.
-   * @param {Partial<Pick<IngredientDTO, "name" | "amount">>} changes - Fields to update.
+   * @param {Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>} changes - Fields to update.
    */
   const editIngredient = (
     ingredientId: string,
-    changes: Partial<Pick<IngredientDTO, "name" | "amount">>,
+    changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>,
   ) => {
     setRecipe(draft => {
       const ingredient = draft.ingredients[ingredientId]
@@ -309,6 +314,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
 
       if (changes.name !== undefined) ingredient.name = changes.name
       if (changes.amount !== undefined) ingredient.amount = changes.amount
+      if (changes.unit !== undefined) ingredient.unit = changes.unit
     })
   }
 
@@ -400,6 +406,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     saving,
     save,
     setTitle,
+    setIsPrivate,
     setTagIds: (tagIds: string[]) => setRecipe(draft => { draft.tagIds = tagIds }),
     addHeroImage,
     removeHeroImage,

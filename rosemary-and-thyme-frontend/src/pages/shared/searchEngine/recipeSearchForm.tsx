@@ -6,12 +6,6 @@ import IngredientFilters from "./ingredientFilters"
 import { recipeSearchSorts, type RecipeSearchFilters } from "./useRecipeSearch"
 import styles from "./recipeSearchForm.module.css"
 
-const searchTitleText = "text-3xl font-semibold"
-const searchLabelLayout = "mb-2 block"
-const searchControlsLayout = "flex flex-wrap gap-2"
-const searchInputLayout = "min-h-11 min-w-0 basis-full rounded-md border border-foreground/50 bg-background px-3 focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex-1"
-const filterSelectLayout = "min-h-11 w-full rounded-md border border-background/55 bg-foreground2 px-3 text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
-
 export default function RecipeSearchForm(props: {
   title: string
   path: string
@@ -19,6 +13,12 @@ export default function RecipeSearchForm(props: {
   filters: RecipeSearchFilters
   onSubmit: (event: SubmitEvent & { currentTarget: HTMLFormElement }) => boolean
 }) {
+  const searchTitleText = "text-3xl font-semibold"
+  const searchLabelLayout = "mb-2 block"
+  const searchControlsLayout = "flex flex-wrap gap-2"
+  const searchInputLayout = "min-h-11 min-w-0 basis-full rounded-md border border-foreground/50 bg-background px-3 focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex-1"
+  const filterSelectLayout = "min-h-11 w-full rounded-md border border-background/55 bg-foreground2 px-3 text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+
   const [title, setTitle] = createSignal(() => props.query)
   const [filtersExpanded, setFiltersExpanded] = createSignal<boolean>()
   const [draftDifficulty, setDraftDifficulty] = createSignal<string>()
@@ -50,6 +50,14 @@ export default function RecipeSearchForm(props: {
     setIngredientReset(version => version + 1)
   }
 
+  const filtersButtonDecoration = "border-foreground/50 aria-expanded:border-foreground2 aria-expanded:bg-foreground2 aria-expanded:text-background"
+  const panelLayout = "mt-3 rounded-xl border border-background/35 bg-foreground2 p-4 text-background"
+  const difficultyInputLayout = "min-h-11 w-full min-w-0 accent-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+  const filterFieldsLayout = "mt-4 grid gap-4 border-t border-background/35 pt-4 md:grid-cols-2 md:items-start md:gap-6"
+  const tagFiltersLayout = "min-w-0 border-t border-background/35 pt-4 md:border-t-0 md:pt-0"
+  const clearFiltersDecoration = "border-transparent text-background underline underline-offset-2 hover:bg-background/10 focus-visible:outline-background!"
+  const applyFiltersDecoration = "border-background/55 text-background hover:bg-background/10 focus-visible:outline-background!"
+
   return (
     <form
       action={props.path}
@@ -75,7 +83,7 @@ export default function RecipeSearchForm(props: {
           class={searchInputLayout}
         />
         <Button
-          decoration="border-foreground/50 aria-expanded:border-foreground2 aria-expanded:bg-foreground2 aria-expanded:text-background"
+          decoration={filtersButtonDecoration}
           aria-expanded={filtersOpen() ? "true" : "false"}
           aria-controls={panelId}
           onClick={() => setFiltersExpanded(!filtersOpen())}
@@ -87,7 +95,7 @@ export default function RecipeSearchForm(props: {
       <div
         id={panelId}
         hidden={!filtersOpen()}
-        class={[styles.panel, "mt-3 rounded-xl border border-background/35 bg-foreground2 p-4 text-background"]}
+        class={[styles.panel, panelLayout]}
       >
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="grid gap-1">
@@ -104,7 +112,7 @@ export default function RecipeSearchForm(props: {
               value={difficulty()}
               aria-valuetext={difficultyLabel()}
               onInput={(event) => setDraftDifficulty(event.currentTarget.value)}
-              class="min-h-11 w-full min-w-0 accent-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+              class={difficultyInputLayout}
             />
           </label>
           <label class="grid gap-1">
@@ -116,9 +124,9 @@ export default function RecipeSearchForm(props: {
             </select>
           </label>
         </div>
-        <div class="mt-4 grid gap-4 border-t border-background/35 pt-4 md:grid-cols-2 md:items-start md:gap-6">
+        <div class={filterFieldsLayout}>
           <IngredientFilters ingredients={props.filters.ingredients} resetVersion={ingredientReset()} />
-          <div class="min-w-0 border-t border-background/35 pt-4 md:border-t-0 md:pt-0">
+          <div class={tagFiltersLayout}>
             <Show when={filtersOpen()}>
               <RecipeTagPicker selected={tagIds()} onChange={setDraftTagIds} />
             </Show>
@@ -127,7 +135,7 @@ export default function RecipeSearchForm(props: {
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
           <Button
-            decoration="border-transparent text-background underline underline-offset-2 hover:bg-background/10 focus-visible:outline-background!"
+            decoration={clearFiltersDecoration}
             onClick={clearFilters}
           >
             Clear filters
@@ -136,7 +144,7 @@ export default function RecipeSearchForm(props: {
             type="submit"
             name="applyFilters"
             aria-label="Apply filters"
-            decoration="border-background/55 text-background hover:bg-background/10 focus-visible:outline-background!"
+            decoration={applyFiltersDecoration}
           >
             <span class="sm:hidden">Apply</span>
             <span class="hidden sm:inline">Apply filters</span>
