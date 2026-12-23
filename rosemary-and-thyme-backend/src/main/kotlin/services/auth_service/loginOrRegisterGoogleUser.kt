@@ -2,6 +2,7 @@ package rosemary_and_thyme.services.auth_service
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jooq.DSLContext
 import org.jooq.impl.DSL
 import rosemary_and_thyme.jooq.app_auth.tables.references.OAUTH_IDENTITIES
 import rosemary_and_thyme.jooq.app_auth.tables.references.USERS
@@ -11,114 +12,96 @@ import rosemary_and_thyme.models.user.toUserPrincipal
 import rosemary_and_thyme.services.AuthService
 import rosemary_and_thyme.services.Service
 import rosemary_and_thyme.services.UsernameService
+import java.util.UUID
 
-/**
- * Resolves a verified Google identity to a local user in a single database transaction.
- * Existing verified accounts are linked by normalized email; otherwise a new account and
- * OAuth identity are created with an automatically generated username.
- * Concurrent inserts are resolved by re-reading the account and the persisted OAuth identity.
- * New OAuth links are inserted only when the selected account has a verified email.
- *
- * @param subject stable Google OpenID Connect subject identifier
- * @param email Google-verified email address used to find or create the local account
- * @return principal for the resolved local user
- * @throws AuthenticationException if the email is invalid or no OAuth link to a verified account can be resolved
- * @throws IllegalStateException if a unique username cannot be persisted or required account data is missing
- */
+private const val GOOGLE_PROVIDER = "google"
+private const val USERNAME_INSERT_ATTEMPTS = 3
+
+/** Signs in an existing Google subject or creates an account for an unused email. */
 suspend fun AuthService.loginOrRegisterGoogleUser(subject: String, email: String): UserPrincipal {
+    val normalizedEmail = normalizeGoogleEmail(email)
 
     return withContext(Dispatchers.IO) {
         Service.dsl.transactionResult { configuration ->
-
             val tx = DSL.using(configuration)
-            val normalizedEmail = email.trim().lowercase()
+            tx.findGoogleUser(subject)?.let { return@transactionResult it }
 
-            if (normalizedEmail.isBlank()) {
-                throw AuthenticationException("Google did not provide a valid email")
-            }
+            repeat(USERNAME_INSERT_ATTEMPTS) {
+                val username = UsernameService.generateUsername()
+                val userId = tx.insertInto(USERS)
+                    .set(USERS.USERNAME, username)
+                    .set(USERS.USERNAME_NORMALIZED, username)
+                    .set(USERS.EMAIL, normalizedEmail)
+                    .set(USERS.EMAIL_VERIFIED, true)
+                    .onConflictDoNothing()
+                    .returning(USERS.ID)
+                    .fetchOne(USERS.ID)
 
-            val identityUser = tx.select(USERS.ID, USERS.EMAIL, USERS.USERNAME)
-                .from(OAUTH_IDENTITIES)
-                .join(USERS)
-                .on(USERS.ID.eq(OAUTH_IDENTITIES.USER_ID))
-                .where(OAUTH_IDENTITIES.PROVIDER.eq("google"))
-                .and(OAUTH_IDENTITIES.PROVIDER_SUBJECT.eq(subject))
-                .fetchOneInto(USERS)
-
-            if (identityUser != null) {
-                return@transactionResult identityUser.toUserPrincipal()
-            }
-
-            // For addresses Google does not host, email_verified can remain true after the mailbox changes owners.
-            // Linking by email can then give a different person access to the existing local account.
-            val existingUser = tx.selectFrom(USERS)
-                .where(DSL.lower(USERS.EMAIL).eq(normalizedEmail))
-                .fetchOne()
-
-            val userId = if (existingUser != null) {
-                checkNotNull(existingUser.id) { "Existing user record is missing an id" }
-            } else {
-                checkNotNull(
-
-                    (1..2).firstNotNullOfOrNull {
-                        val username = UsernameService.generateUsername()
-
-                        val insertedUserId = tx.insertInto(USERS)
-                            .set(USERS.USERNAME, username)
-                            .set(USERS.USERNAME_NORMALIZED, username)
-                            .set(USERS.EMAIL, normalizedEmail)
-                            .set(USERS.EMAIL_VERIFIED, true)
-                            .onConflict()
-                            .doNothing()
-                            .returning(USERS.ID)
-                            .fetchOne()
-                            ?.get(USERS.ID)
-
-                        // The insert can conflict either because the generated username already exists
-                        // or because another request concurrently created the user for this email.
-                        // Reuse the concurrently created user; otherwise retry with a new username.
-                        insertedUserId ?: tx.select(USERS.ID)
-                            .from(USERS)
-                            .where(DSL.lower(USERS.EMAIL).eq(normalizedEmail))
-                            .fetchOne()
-                            ?.value1()
+                if (userId != null) {
+                    tx.insertGoogleIdentity(subject, userId)
+                    val user = checkNotNull(tx.findGoogleUser(subject))
+                    if (user.id != userId) {
+                        // A concurrent callback registered the same subject under a different email.
+                        tx.deleteFrom(USERS).where(USERS.ID.eq(userId)).execute()
                     }
-                ){"We could not generate a unique username"}
+                    return@transactionResult user
+                }
 
+                tx.findGoogleUser(subject)?.let { return@transactionResult it }
+                if (tx.fetchExists(USERS, DSL.lower(USERS.EMAIL).eq(normalizedEmail))) {
+                    throw AuthenticationException("Sign in to your existing account and link Google first")
+                }
             }
 
-            tx.insertInto(OAUTH_IDENTITIES)
-                .columns(
-                    OAUTH_IDENTITIES.PROVIDER,
-                    OAUTH_IDENTITIES.PROVIDER_SUBJECT,
-                    OAUTH_IDENTITIES.USER_ID
-                )
-                .select(
-                    tx.select(
-                        DSL.`val`("google"),
-                        DSL.`val`(subject),
-                        USERS.ID
-                    )
-                        .from(USERS)
-                        .where(USERS.ID.eq(userId))
-                        .and(USERS.EMAIL_VERIFIED.eq(true))
-                )
-                .onConflict(OAUTH_IDENTITIES.PROVIDER, OAUTH_IDENTITIES.PROVIDER_SUBJECT)
-                .doNothing()
-                .execute()
-
-            val resolvedUser = tx.select(USERS.ID, USERS.EMAIL, USERS.USERNAME)
-                .from(OAUTH_IDENTITIES)
-                .join(USERS)
-                .on(USERS.ID.eq(OAUTH_IDENTITIES.USER_ID))
-                .where(OAUTH_IDENTITIES.PROVIDER.eq("google"))
-                .and(OAUTH_IDENTITIES.PROVIDER_SUBJECT.eq(subject))
-                .fetchOneInto(USERS)
-                ?: throw AuthenticationException(
-                    "The Google identity could not be linked to a verified account"
-                )
-            resolvedUser.toUserPrincipal()
-
+            error("Could not generate a unique username for Google registration")
         }
     }
+}
+
+/** Links a verified Google subject to a signed-in account after checking its verified email. */
+suspend fun AuthService.linkGoogleUser(subject: String, email: String, user: UserPrincipal) {
+    val normalizedEmail = normalizeGoogleEmail(email)
+    withContext(Dispatchers.IO) {
+        Service.dsl.transaction { configuration ->
+            val tx = DSL.using(configuration)
+            val account = tx.select(USERS.ID)
+                .from(USERS)
+                .where(USERS.ID.eq(user.id))
+                .and(USERS.EMAIL_VERIFIED.eq(true))
+                .and(DSL.lower(USERS.EMAIL).eq(normalizedEmail))
+                .forUpdate()
+                .fetchOne()
+            if (account == null) {
+                throw AuthenticationException("Google must match the verified email on your account")
+            }
+
+            tx.insertGoogleIdentity(subject, user.id)
+            if (tx.findGoogleUser(subject)?.id != user.id) {
+                throw AuthenticationException("This Google identity is already linked to another account")
+            }
+        }
+    }
+}
+
+private fun normalizeGoogleEmail(email: String): String =
+    email.trim().lowercase().takeIf { it.isNotBlank() && it.length <= 255 }
+        ?: throw AuthenticationException("Google did not provide a valid email")
+
+private fun DSLContext.findGoogleUser(subject: String): UserPrincipal? =
+    select(USERS.ID, USERS.EMAIL, USERS.USERNAME)
+        .from(OAUTH_IDENTITIES)
+        .join(USERS).on(USERS.ID.eq(OAUTH_IDENTITIES.USER_ID))
+        .where(OAUTH_IDENTITIES.PROVIDER.eq(GOOGLE_PROVIDER))
+        .and(OAUTH_IDENTITIES.PROVIDER_SUBJECT.eq(subject))
+        .fetchOneInto(USERS)
+        ?.toUserPrincipal()
+
+private fun DSLContext.insertGoogleIdentity(subject: String, userId: UUID) {
+    insertInto(OAUTH_IDENTITIES)
+        .set(OAUTH_IDENTITIES.PROVIDER, GOOGLE_PROVIDER)
+        .set(OAUTH_IDENTITIES.PROVIDER_SUBJECT, subject)
+        .set(OAUTH_IDENTITIES.USER_ID, userId)
+        .onConflict(OAUTH_IDENTITIES.PROVIDER, OAUTH_IDENTITIES.PROVIDER_SUBJECT)
+        .doNothing()
+        .execute()
 }

@@ -6,20 +6,19 @@ import { ingredientKey, ingredientLimit, ingredientParameter, type IngredientFil
 export default function IngredientFilters(props: { ingredients: IngredientFilter[]; resetVersion: number }) {
   const inputId = createUniqueId()
   const helpId = createUniqueId()
-  const [draft, setDraft] = createSignal<IngredientFilter[]>()
+  const [ingredients, setIngredients] = createSignal(() => props.ingredients)
   const [name, setName] = createSignal("")
   const [optional, setOptional] = createSignal(false)
-  const ingredients = () => draft() ?? props.ingredients
   let input!: HTMLInputElement
 
   createEffect(() => props.ingredients, () => {
-    setDraft(undefined)
     setName("")
+    input.setCustomValidity("")
   })
 
   createEffect(() => props.resetVersion, (version) => {
     if (!version) return
-    setDraft([])
+    setIngredients([])
     setName("")
     setOptional(false)
     input.setCustomValidity("")
@@ -36,13 +35,13 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
       input.reportValidity()
       return
     }
-    setDraft([...remaining, { name: value, requirement: optional() ? "optional" : "required" }])
+    setIngredients([...remaining, { name: value, requirement: optional() ? "optional" : "required" }])
     setName("")
     input.focus()
   }
 
   function removeIngredient(ingredient: IngredientFilter, moveFocus: boolean) {
-    setDraft(ingredients().filter(item =>
+    setIngredients(ingredients().filter(item =>
       item.name !== ingredient.name || item.requirement !== ingredient.requirement
     ))
     input.setCustomValidity("")

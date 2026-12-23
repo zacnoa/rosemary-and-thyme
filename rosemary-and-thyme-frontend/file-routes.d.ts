@@ -71,6 +71,12 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/privacy-policy/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/privacy-policy/index"), Extract<"default", keyof typeof import("./src/routes/privacy-policy/index")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/recipes/:id/edit";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/[id]/edit"), Extract<"default", keyof typeof import("./src/routes/recipes/[id]/edit")>>>;
@@ -86,6 +92,12 @@ declare module "virtual:file-routes" {
       path: "/recipes/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/index"), Extract<"default", keyof typeof import("./src/routes/recipes/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/recipes/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/new"), Extract<"default", keyof typeof import("./src/routes/recipes/new")>>>;
       $$route?: undefined;
     }
   ];
@@ -142,10 +154,26 @@ declare module "virtual:file-routes" {
       children?: undefined;
     },
     {
+      path: "/recipes/new";
+      id: "/recipes/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/new"), Extract<"default", keyof typeof import("./src/routes/recipes/new")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
       path: "/recipes/:id/";
       id: "/recipes/:id/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/recipes/[id]/index"), Extract<"default", keyof typeof import("./src/routes/recipes/[id]/index")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/privacy-policy/";
+      id: "/privacy-policy/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/privacy-policy/index"), Extract<"default", keyof typeof import("./src/routes/privacy-policy/index")>>>;
       $$route?: undefined;
       children?: undefined;
     },

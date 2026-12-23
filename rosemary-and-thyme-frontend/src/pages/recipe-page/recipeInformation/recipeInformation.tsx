@@ -1,10 +1,11 @@
+import { accentButtonDecoration } from "../../shared/styles/buttonStyles"
 import Button from "../../shared/button"
 import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import { maxIngredientUnitLength } from "../recipeSaveContent"
 import type { IngredientDTO } from "../recipeStore"
-import { addItemButtonDecoration, editFieldLayout, editInputLayout, buttonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../recipeStyles"
+import { addItemButtonDecoration, editFieldLayout, editInputLayout, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
 
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
@@ -65,7 +66,7 @@ export function RecipePortionSelector(props: {
     <div role="group" aria-label="Portions" class={["flex items-center gap-x-2", recipeBodyText]}>
       <Button
         square
-        decoration={buttonDecoration}
+        decoration={accentButtonDecoration}
         class={portionButtonStateLayout}
         aria-label="Decrease portions"
         disabled={props.portions <= 1}
@@ -77,7 +78,7 @@ export function RecipePortionSelector(props: {
       <span aria-hidden="true">portions</span>
       <Button
         square
-        decoration={buttonDecoration}
+        decoration={accentButtonDecoration}
         class={portionButtonStateLayout}
         aria-label="Increase portions"
         onClick={() => props.setPortions(props.portions + 1)}
@@ -185,7 +186,7 @@ export function RecipeIngredientsEdit(props: {
                         class={editFieldLayout}
                         rows={1}
                         value={ingredient().name}
-                        onChange={event => props.editIngredient(id, {
+                        onInput={event => props.editIngredient(id, {
                           name: event.currentTarget.value,
                         })}
                       />
@@ -196,17 +197,15 @@ export function RecipeIngredientsEdit(props: {
                         class={editInputLayout}
                         type="text"
                         inputmode="decimal"
-                        value={ingredient().amount}
-                        onChange={event => {
-                          const input = event.currentTarget
-                          const value = input.value.trim().replace(",", ".")
+                        defaultValue={String(ingredient().amount)}
+                        onInput={event => {
+                          const value = event.currentTarget.value.trim().replace(",", ".")
                           const amount = Number(value)
                           if (value !== "" && Number.isFinite(amount)) {
                             props.editIngredient(id, { amount })
-                          } else {
-                            input.value = String(ingredient().amount)
                           }
                         }}
+                        onBlur={event => { event.currentTarget.value = String(ingredient().amount) }}
                       />
                     </label>
                     <label class={measurementLabelLayout}>
@@ -216,11 +215,8 @@ export function RecipeIngredientsEdit(props: {
                         type="text"
                         maxlength={maxIngredientUnitLength}
                         value={ingredient().unit ?? ""}
-                        onChange={event => {
-                          const input = event.currentTarget
-                          input.value = input.value.trim()
-                          props.editIngredient(id, { unit: input.value })
-                        }}
+                        onInput={event => props.editIngredient(id, { unit: event.currentTarget.value })}
+                        onBlur={event => props.editIngredient(id, { unit: event.currentTarget.value.trim() })}
                       />
                     </label>
                   </div>
@@ -275,7 +271,7 @@ export function RecipeInformationEdit(props: {
           class={[editInputLayout, "flex-1"]}
           type="text"
           value={props.cookTime}
-          onChange={event => props.setCookTime(event.currentTarget.value)}
+          onInput={event => props.setCookTime(event.currentTarget.value)}
         />
       </label>
       <label class={editRowLayout}>
@@ -284,17 +280,15 @@ export function RecipeInformationEdit(props: {
           class={[editInputLayout, "flex-1"]}
           type="text"
           inputmode="numeric"
-          value={props.portions}
-          onChange={event => {
-            const input = event.currentTarget
-            const value = input.value.trim()
+          defaultValue={String(props.portions)}
+          onInput={event => {
+            const value = event.currentTarget.value.trim()
             const portions = Number(value)
             if (/^[+-]?\d+$/.test(value) && Number.isInteger(portions)) {
               props.setPortions(portions)
-            } else {
-              input.value = String(props.portions)
             }
           }}
+          onBlur={event => { event.currentTarget.value = String(props.portions) }}
         />
       </label>
       <label class={editRowLayout}>

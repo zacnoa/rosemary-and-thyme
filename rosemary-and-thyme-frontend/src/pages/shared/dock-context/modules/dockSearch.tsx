@@ -19,7 +19,7 @@ export default function DockSearch() {
 
 function DockSearchForm() {
   const { close } = useContext(DockContext)
-  const { query, submitSearch } = useRecipeSearch(close)
+  const { query, submitSearch } = useRecipeSearch({ onSubmit: close })
 
   return (
     <form action={recipeSearchPath} role="search" aria-label="Dock recipe search" class="space-y-2" onSubmit={submitSearch}>

@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { editFieldLayout, recipeBodyText, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, recipeBodyText, sectionTitleText } from "../styles/recipeStyles"
 
 /**
  * Provides the shared additional notes heading and content slot.
@@ -48,7 +48,7 @@ export function RecipeSideNotesEdit(props: { text: string; setSideNote: (text: s
         class={[editFieldLayout, recipeBodyText]}
         rows={3}
         value={props.text}
-        onChange={event => props.setSideNote(event.currentTarget.value)}
+        onInput={event => props.setSideNote(event.currentTarget.value)}
       />
     </label>
   )

@@ -1,4 +1,5 @@
 import { createSignal, Errored, Loading, refresh, Show, useContext } from "solid-js"
+import { CreateRecipeContext, newRecipePath } from "../../../recipe-page/createRecipeContext"
 import Button from "../../button"
 import { NotificationContext } from "../../notification-context/notificationContext"
 import NotifyError from "../../notification-context/notifyError"
@@ -42,12 +43,13 @@ export default function DockUser() {
 function DockAccount() {
   const user = useContext(UserContext)
   const { close } = useContext(DockContext)
+  const { start } = useContext(CreateRecipeContext)
   const [pending, setPending] = createSignal<"logout" | "change">()
   const { notify, dismiss } = useContext(NotificationContext)
   let inFlight = false
 
   const accountLinksLayout = "flex flex-wrap gap-x-4"
-  const accountButton = `${dockButtonDecoration} justify-center border-background/45 disabled:cursor-wait disabled:opacity-65`
+  const accountButton = `${dockButtonDecoration} justify-center border-background/45 disabled:cursor-not-allowed disabled:opacity-65`
 
   async function endSession(action: "logout" | "change") {
     if (inFlight) return
@@ -69,8 +71,21 @@ function DockAccount() {
     inFlight = false
   }
 
+  const privacyLink = () => <a href="/privacy-policy" class={dockLinkLayout} onClick={close}>Privacy Policy</a>
+
   return (
-    <Show when={user()} keyed fallback={<a href="/auth" class={dockLinkLayout} onClick={close}>Sign in</a>}>
+    <Show when={user()} keyed fallback={
+      <div class="space-y-3">
+        <nav aria-label="Account" class={accountLinksLayout}>
+          <a href="/auth" class={dockLinkLayout} onClick={close}>Sign in</a>
+          {privacyLink()}
+        </nav>
+        <div class="space-y-1">
+          <Button decoration={accountButton} disabled>New recipe</Button>
+          <p class="text-sm">Sign in to create a recipe.</p>
+        </div>
+      </div>
+    }>
       {account => (
         <div class="space-y-3">
           <dl class="space-y-2 wrap-anywhere">
@@ -84,8 +99,15 @@ function DockAccount() {
             </div>
           </dl>
           <nav aria-label="Account" class={accountLinksLayout}>
+            <a href={newRecipePath} class={dockLinkLayout} onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              close()
+              start()
+            }}>New recipe</a>
             <a href="/dashboard" class={dockLinkLayout} onClick={close}>Dashboard</a>
             <a href="/account" class={dockLinkLayout} onClick={close}>My Account</a>
+            {privacyLink()}
           </nav>
           <div class="flex flex-wrap gap-2 border-t border-background/25 pt-3">
             <Button decoration={accountButton} disabled={Boolean(pending())} onClick={() => void endSession("logout")}>

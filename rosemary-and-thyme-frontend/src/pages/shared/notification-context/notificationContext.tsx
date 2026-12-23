@@ -5,6 +5,7 @@ import NotificationBubble from "./notificationBubble"
 export interface Notification {
   message: string
   severity: "error" | "info" | "warning"
+  pending?: boolean
   /** Time before automatic dismissal. Omit to keep the message visible until dismissed or replaced. */
   miliseconds?: number
 }

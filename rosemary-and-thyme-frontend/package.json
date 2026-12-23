@@ -9,6 +9,7 @@
     "start": "node --env-file-if-exists=.env dist/server/node.js",
     "serve": "vite preview",
     "test": "vitest",
+    "test:auth-browser": "node scripts/test-auth-browser.mjs",
     "lint": "oxlint src"
   },
   "license": "MIT",

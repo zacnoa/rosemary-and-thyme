@@ -1,36 +1,14 @@
 import { createMemo, createSignal, createStore, onCleanup } from "solid-js"
 import { getRecipeSaveContent, validateRecipeSaveContent, type RecipeSaveContent } from "./recipeSaveContent"
 import type { RecipeTag } from "../shared/recipeTagCatalog"
-import { putRecipe, requestRecipeImageUploads } from "./saveRecipe"
+import { putRecipe } from "./saveRecipe"
+import { uploadRecipeImages } from "./uploadRecipeImages"
 
-const maxImageBytes = 10 * 1024 * 1024
-
-async function toPng(file: Blob) {
-  if (file.type === "image/png") return file
-
-  const bitmap = await createImageBitmap(file)
-  try {
-    const canvas = document.createElement("canvas")
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const context = canvas.getContext("2d")
-    if (!context) throw new Error("Could not encode image.")
-    context.drawImage(bitmap, 0, 0)
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(png => {
-        if (png) resolve(png)
-        else reject(new Error("Could not encode image."))
-      }, "image/png")
-    })
-  } finally {
-    bitmap.close()
-  }
-}
-
-type RecipeSaveOutcome =
-  | { kind: "saved" }
+export type RecipeSaveProblem =
   | { kind: "validation"; errors: string[] }
   | { kind: "failure"; status: number; detail?: string }
+
+type RecipeSaveOutcome = { kind: "saved" } | RecipeSaveProblem
 
 export interface RecipeDTO {
   id: string,
@@ -132,44 +110,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     setSaving(true)
 
     try {
-      if (newImages.length) {
-        const files = new Map<string, Blob>()
-        const imageErrors: string[] = []
-        for (const [index, { imageId, file }] of newImages.entries()) {
-          try {
-            if (!file) throw new Error("Missing image file.")
-            const png = await toPng(file)
-            if (!png.size || png.size > maxImageBytes) {
-              imageErrors.push(`New image ${index + 1} must be no larger than 10 MiB as PNG.`)
-            } else {
-              files.set(imageId, png)
-            }
-          } catch {
-            imageErrors.push(`Replace new image ${index + 1} with a readable image file.`)
-          }
-        }
-        if (imageErrors.length) {
-          return { kind: "validation", errors: imageErrors }
-        }
-
-        const imageSizes = Object.fromEntries([...files].map(([imageId, file]) => [imageId, file.size]))
-        const grants = await requestRecipeImageUploads(id, content.imageIds, imageSizes)
-        if (!grants.ok) {
-          return { kind: "failure", status: grants.status, detail: grants.detail }
-        }
-
-        for (const grant of grants.value) {
-          const file = files.get(grant.imageId)
-          if (!file) throw new Error("Missing image file.")
-          const upload = await fetch(grant.uploadUrl, {
-            method: "PUT",
-            headers: grant.headers,
-            body: file,
-            signal: AbortSignal.timeout(45_000),
-          })
-          if (!upload.ok && upload.status !== 412) throw new Error("Image upload failed.")
-        }
-      }
+      const uploadProblem = await uploadRecipeImages(id, content.imageIds, newImages)
+      if (uploadProblem) return uploadProblem
 
       const saved = await putRecipe(id, content, version)
       if (!saved.ok) {
@@ -188,16 +130,32 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     }
   }
 
-  /**
-   * Updates the recipe title.
-   *
-   * @param {string} title - New title.
-   */
-  const setTitle = (title: string) => {
-    setRecipe(draft => { draft.title = title })
+  const setTitle = (title: string) => setRecipe(draft => { draft.title = title })
+  const setIsPrivate = (isPrivate: boolean) => setRecipe(draft => { draft.isPrivate = isPrivate })
+  const setDescription = (description: string) => setRecipe(draft => { draft.description = description })
+  const setLikes = (likes: number) => setRecipe(draft => { draft.likes = likes })
+  const setTimesMade = (made: number) => setRecipe(draft => { draft.timesMade = made })
+  const setPortions = (portions: number) => setRecipe(draft => { draft.portions = portions })
+  const setDifficulty = (difficulty: number) => setRecipe(draft => { draft.difficulty = difficulty })
+  const setCookTime = (cookTime: string) => setRecipe(draft => { draft.cookTime = cookTime })
+  const setSideNote = (sideNote: string) => setRecipe(draft => { draft.sideNote = sideNote })
+
+  function addImage(draft: RecipeDTO, order: string[], file: Blob) {
+    const id = crypto.randomUUID()
+    draft.images[id] = { id, fileBlob: file, previewURL: createPreview(file) }
+    order.push(id)
   }
-  const setIsPrivate = (isPrivate: boolean) => {
-    setRecipe(draft => { draft.isPrivate = isPrivate })
+
+  function deleteImage(draft: RecipeDTO, imageId: string) {
+    releasePreview(draft.images[imageId]?.previewURL)
+    delete draft.images[imageId]
+  }
+
+  function removeImage(draft: RecipeDTO, order: string[], imageId: string) {
+    const index = order.indexOf(imageId)
+    if (index === -1) return
+    order.splice(index, 1)
+    deleteImage(draft, imageId)
   }
 
   /**
@@ -206,90 +164,14 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
    * @param {Blob} file - Image data.
    */
   const addHeroImage = (file: Blob) => {
-    setRecipe(draft => {
-      const uuid=crypto.randomUUID()
-      const previewURL = createPreview(file)
-      draft.images[uuid] = {id:uuid,fileBlob:file,previewURL:previewURL}
-      draft.heroImagesOrder.push(uuid)
-    })
+    setRecipe(draft => addImage(draft, draft.heroImagesOrder, file))
   }
-  /**
-   * Removes a hero image and releases its local preview.
-   *
-   * @param {string} imageId - Image identifier.
-   */
-  const removeHeroImage = (imageId: string) => {
-    setRecipe(draft => {
-      const index = draft.heroImagesOrder.indexOf(imageId)
-      if (index === -1) return
 
-      draft.heroImagesOrder.splice(index, 1)
-      releasePreview(draft.images[imageId]?.previewURL)
-      delete draft.images[imageId]
-    })
+  /** Removes the image from the gallery and releases its local preview. */
+  const removeHeroImage = (imageId: string) => {
+    setRecipe(draft => removeImage(draft, draft.heroImagesOrder, imageId))
   }
-  /**
-   * Updates the recipe description.
-   *
-   * @param {string} description - New description.
-   */
-  const setDescription = (description: string) => {
-    setRecipe(draft => { draft.description = description })
-  }
-  /**
-   * Updates the like count.
-   *
-   * @param {number} likes - New like count.
-   */
-  const setLikes = (likes: number) => {
-    setRecipe(draft => { draft.likes = likes })
-  }
-  /**
-   * Updates the number of times the recipe was made.
-   *
-   * @param {number} made - New count.
-   */
-  const setTimesMade = (made: number) => {
-    setRecipe(draft => { draft.timesMade = made })
-  }
-  /**
-   * Updates the number of portions.
-   *
-   * @param {number} portions - New portion count.
-   */
-  const setPortions = (portions: number) => {
-    setRecipe(draft => { draft.portions = portions })
-  }
-  /**
-   * Updates the recipe difficulty.
-   *
-   * @param {number} difficulty - New difficulty value.
-   */
-  const setDifficulty = (difficulty: number) => {
-    setRecipe(draft => {
-      draft.difficulty = difficulty
-    })
-  }
-  /**
-   * Updates the cooking time.
-   *
-   * @param {string} cookTime - New cooking time.
-   */
-  const setCookTime = (cookTime: string) => {
-    setRecipe(draft => {
-      draft.cookTime = cookTime
-    })
-  }
-  /**
-   * Updates the recipe note.
-   *
-   * @param {string} sideNote - New note.
-   */
-  const setSideNote = (sideNote: string) => {
-    setRecipe(draft => {
-      draft.sideNote = sideNote
-    })
-  }
+
   /** Appends an empty ingredient. */
   const addIngredient = () => {
     setRecipe(draft => {
@@ -346,31 +228,19 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
    */
   const addInstructionImage = (instructionId: string, file: Blob) => {
     setRecipe(draft => {
-      const uuid=crypto.randomUUID()
-      draft.instructions[instructionId].images.push(uuid)
-      const previewURL = createPreview(file)
-
-      draft.images[uuid] ={id:uuid,fileBlob:file,previewURL:previewURL}
+      const instruction = draft.instructions[instructionId]
+      if (instruction) addImage(draft, instruction.images, file)
     })
   }
-  /**
-   * Removes an image from an instruction and releases its local preview.
-   *
-   * @param {string} instructionId - Instruction identifier.
-   * @param {string} imageId - Image identifier.
-   */
+
+  /** Removes the image from the instruction and releases its local preview. */
   const removeInstructionImage = (instructionId: string, imageId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
-      if (!instruction) return
-      const index = instruction.images.indexOf(imageId)
-      if (index === -1) return
-
-      instruction.images.splice(index, 1)
-      releasePreview(draft.images[imageId]?.previewURL)
-      delete draft.images[imageId]
+      if (instruction) removeImage(draft, instruction.images, imageId)
     })
   }
+
   /**
    * Updates the text of an existing instruction.
    *
@@ -391,10 +261,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const removeInstruction = (instructionId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
-      for (const imageId of instruction?.images ?? []) {
-        releasePreview(draft.images[imageId]?.previewURL)
-        delete draft.images[imageId]
-      }
+      for (const imageId of instruction?.images ?? []) deleteImage(draft, imageId)
       delete draft.instructions[instructionId]
       const index = draft.instructionsOrder.indexOf(instructionId)
       if (index !== -1) draft.instructionsOrder.splice(index, 1)
@@ -429,4 +296,3 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
 }
 
 export type RecipeStore = ReturnType<typeof createRecipeStore>
-

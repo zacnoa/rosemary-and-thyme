@@ -41,19 +41,26 @@ export default function RecipeSaveDock() {
   }
 
   async function saveChanges() {
-    if (!canSave()) return
+    if (!canSave() || saving() || !changed()) return
 
-    const result = await save()
-    switch (result?.kind) {
-      case "validation":
-        reportErrors(result.errors)
-        break
-      case "failure":
-        reportFailure(result.status, result.detail)
-        break
-      case "saved":
-        notify({ message: "Recipe saved.", severity: "info", miliseconds: 3000 })
-        break
+    const dismissPending = notify({ message: "Saving recipe…", severity: "info", pending: true })
+    try {
+      const result = await save()
+      switch (result?.kind) {
+        case "validation":
+          reportErrors(result.errors)
+          break
+        case "failure":
+          reportFailure(result.status, result.detail)
+          break
+        case "saved":
+          notify({ message: "Recipe saved.", severity: "info", miliseconds: 3000 })
+          break
+      }
+    } catch {
+      reportFailure(500)
+    } finally {
+      dismissPending()
     }
   }
 

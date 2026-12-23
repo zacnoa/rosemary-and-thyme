@@ -1,5 +1,6 @@
-import { createUniqueId, Show } from "solid-js"
+import { createUniqueId, Show, useContext } from "solid-js"
 import HeartIcon from "../../../icons/HeartIcon"
+import { UserContext } from "../user-context/userContext"
 import styles from "./recipeCard.module.css"
 import type { RecipeFeedItem } from "./searchRecipes"
 
@@ -14,6 +15,8 @@ const cardTitleText = "text-xl leading-tight font-semibold tracking-tight text-b
 /** Displays a recipe summary with a link to the full recipe. */
 export default function RecipeCard(props: { recipe: RecipeFeedItem }) {
   const titleId = createUniqueId()
+  const user = useContext(UserContext)
+  const isOwner = () => user()?.id === props.recipe.userId
 
   return (
     <article class={cardLayout}>
@@ -22,7 +25,7 @@ export default function RecipeCard(props: { recipe: RecipeFeedItem }) {
         aria-labelledby={titleId}
         class={[cardLinkLayout, cardSurface, styles.cutCorner]}
       >
-        <span aria-hidden="true" class={styles.foldedCorner} />
+        <span aria-hidden="true" class={[styles.foldedCorner, isOwner() && styles.ownedCorner]} />
         <Show when={props.recipe.imageUrl}>
           {imageUrl => (
             <img

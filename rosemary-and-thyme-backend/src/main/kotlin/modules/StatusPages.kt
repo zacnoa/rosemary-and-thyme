@@ -110,8 +110,8 @@ fun Application.configureStatusPages() {
             call.respondProblem(
                 status = HttpStatusCode.Conflict,
                 type = "problem/user-exists",
-                title = "Username already exists",
-                detail = cause.message ?: "A user with that username already exists"
+                title = "Account already exists",
+                detail = cause.message ?: "The username or email is already in use"
             )
         }
         exception<RecipeVersionConflict> { call, cause ->
@@ -130,22 +130,21 @@ fun Application.configureStatusPages() {
                 detail = cause.message ?: "The recipe images have not been uploaded correctly"
             )
         }
-        exception<IllegalStateException> { call, cause ->
+        exception<IllegalStateException> { call, _ ->
             call.respondProblem(
                 status = HttpStatusCode.InternalServerError,
                 type = "problem/internal",
                 title = "Something went wrong",
-                detail = "Something went wrong on our end, Please try again later or contact us at"
+                detail = "Something went wrong on our end. Please try again later."
             )
         }
-    exception<ContentTransformationException> { call, _ ->
-        call.respondProblem(
-            status = HttpStatusCode.BadRequest,
-            type = "problem/invalid-request-body",
-            title = "Invalid request body",
-            detail = "The request body does not match the expected format"
-        )
-    }
-
+        exception<ContentTransformationException> { call, _ ->
+            call.respondProblem(
+                status = HttpStatusCode.BadRequest,
+                type = "problem/invalid-request-body",
+                title = "Invalid request body",
+                detail = "The request body does not match the expected format"
+            )
+        }
     }
 }

@@ -17,6 +17,7 @@ fun RecipeService.validateRecipe(request: PostRecipeRequest): List<String> =
     validateRecipeData(
         title = request.title,
         description = request.description,
+        portions = request.portions,
         difficulty = request.difficulty,
         cookTime = request.cookTime,
         imageIds = request.imageIds,
@@ -33,10 +34,11 @@ fun RecipeService.validateRecipe(request: PostRecipeRequest): List<String> =
  * @param request replacement recipe data to validate
  * @return validation messages, or an empty list when the request is valid
  */
-fun RecipeService.validateRecipe(request: PutRecipeRequest): List<String> {
-    val messages = validateRecipeData(
+fun RecipeService.validateRecipe(request: PutRecipeRequest): List<String> =
+    validateRecipeData(
         title = request.title,
         description = request.description,
+        portions = request.portions,
         difficulty = request.difficulty,
         cookTime = request.cookTime,
         imageIds = request.imageIds,
@@ -47,14 +49,12 @@ fun RecipeService.validateRecipe(request: PutRecipeRequest): List<String> {
         heroImagesOrder = request.heroImagesOrder
     )
 
-    return messages
-}
-
 /**
  * Applies validation rules shared by recipe create and update operations.
  *
  * @param title recipe title
  * @param description recipe description
+ * @param portions number of servings
  * @param difficulty difficulty value to validate
  * @param cookTime cooking-duration text
  * @param imageIds identifiers of images associated with the recipe
@@ -68,6 +68,7 @@ fun RecipeService.validateRecipe(request: PutRecipeRequest): List<String> {
 private fun validateRecipeData(
     title: String,
     description: String,
+    portions: Short,
     difficulty: Short,
     cookTime: String,
     imageIds: Set<String>,
@@ -80,7 +81,7 @@ private fun validateRecipeData(
     val messages = mutableListOf<String>()
     val instructionImageIds = instructions.values.flatMapTo(mutableSetOf()) { instruction -> instruction.images }
 
-    if (title.isEmpty()) {
+    if (title.isBlank()) {
         messages.add("Title should not be empty")
     }
     if (title.length > 60) {
@@ -124,6 +125,9 @@ private fun validateRecipeData(
     }
     if (instructions.values.any { it.text.length > 1000 }) {
         messages.add("No instruction should be longer than a 1000 characters")
+    }
+    if (portions <= 0) {
+        messages.add("Portions must be greater than zero")
     }
     if (difficulty !in 1..5) {
         messages.add("The difficulty should be between 1 and 5")

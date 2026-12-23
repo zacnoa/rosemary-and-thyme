@@ -14,15 +14,15 @@ import rosemary_and_thyme.models.responses.InstructionDTO
 @Serializable
 data class PostRecipeRequest(
     val title: String,
-    val description: String,
-    val portions: Short,
-    val difficulty: Short,
-    val sideNote: String,
-    val imageIds: Set<String>,
-    val ingredients: Map<String, IngredientDTO>,
-    val instructions: Map<String, InstructionDTO>,
-    val ingredientsOrder: List<String>,
-    val instructionsOrder: List<String>,
-    val heroImagesOrder: List<String>,
+    val description: String = "",
+    val portions: Short = 1,
+    val difficulty: Short = 1,
+    val sideNote: String = "",
+    val imageIds: Set<String> = emptySet(),
+    val ingredients: Map<String, IngredientDTO> = emptyMap(),
+    val instructions: Map<String, InstructionDTO> = emptyMap(),
+    val ingredientsOrder: List<String> = ingredients.keys.toList(),
+    val instructionsOrder: List<String> = instructions.keys.toList(),
+    val heroImagesOrder: List<String> = emptyList(),
     val cookTime: String
 )

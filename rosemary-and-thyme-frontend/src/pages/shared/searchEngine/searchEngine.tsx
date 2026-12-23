@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Errored, For, Loading, onCleanup, Show, useContext } from "solid-js"
-import { buttonDecoration } from "../../recipe-page/recipeStyles"
+import { accentButtonDecoration } from "../styles/buttonStyles"
 import Button from "../button"
 import { NotificationContext } from "../notification-context/notificationContext"
 import NotifyError from "../notification-context/notifyError"
@@ -19,32 +19,29 @@ const loadMoreButtonState = "disabled:cursor-wait disabled:opacity-60"
  * @param {number} [props.limit] - Maximum number of results per request.
  */
 export default function SearchEngine(props: { query: string; limit?: number; ownOnly?: boolean; filters: RecipeSearchFilters }) {
-  const query = createMemo(() => props.query.trim())
-  const criteria = createMemo(() => {
-    const term = query()
-    if (term.length > 100) return undefined
-
-    return { query: term, limit: props.limit ?? 20, ownOnly: props.ownOnly ?? false, filters: props.filters }
-  })
+  const criteria = createMemo(() => ({
+    query: props.query.trim(),
+    limit: props.limit ?? 20,
+    ownOnly: props.ownOnly ?? false,
+    filters: props.filters,
+  }))
 
   return (
-    <>
-      <Show when={query().length > 100}>
-        <p role="alert">Enter no more than 100 characters.</p>
-      </Show>
-
-      <Show when={criteria()} keyed>
-        {(search) => (
-          <Errored fallback={(_, reset) => (
-            <NotifyError message="Could not search recipes. Try again." retry={reset} retryLabel="Retry search" />
-          )}>
-            <Loading fallback={<p role="status">Searching recipes…</p>}>
-              <SearchResults {...search} />
-            </Loading>
-          </Errored>
-        )}
-      </Show>
-    </>
+    <Show
+      when={criteria().query.length <= 100 ? criteria() : undefined}
+      fallback={<p role="alert">Enter no more than 100 characters.</p>}
+      keyed
+    >
+      {(search) => (
+        <Errored fallback={(_, reset) => (
+          <NotifyError message="Could not search recipes. Try again." retry={reset} retryLabel="Retry search" />
+        )}>
+          <Loading fallback={<p role="status">Searching recipes…</p>}>
+            <SearchResults {...search} />
+          </Loading>
+        </Errored>
+      )}
+    </Show>
   )
 }
 
@@ -108,7 +105,7 @@ function SearchResults(props: { query: string; limit: number; ownOnly: boolean; 
 
       <Show when={nextCursor()}>
         <Button
-          decoration={buttonDecoration}
+          decoration={accentButtonDecoration}
           class={loadMoreButtonState}
           disabled={loadingMore()}
           onClick={loadMore}

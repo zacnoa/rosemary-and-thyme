@@ -51,8 +51,8 @@ data class RecipeContentDTO(
     val imageIds: Set<String> = emptySet(),
     val ingredients: Map<String, IngredientDTO> = emptyMap(),
     val instructions: Map<String, InstructionDTO> = emptyMap(),
-    val ingredientsOrder: List<String> = emptyList(),
-    val instructionsOrder: List<String> = emptyList(),
+    val ingredientsOrder: List<String> = ingredients.keys.toList(),
+    val instructionsOrder: List<String> = instructions.keys.toList(),
     val heroImagesOrder: List<String> = emptyList()
 )
 
@@ -66,7 +66,7 @@ data class RecipeContentDTO(
 data class IngredientDTO(
     val id: String,
     val name: String,
-    val amount: Double,
+    val amount: Double = 0.0,
     val unit: String = ""
 )
 
@@ -74,6 +74,6 @@ data class IngredientDTO(
 @Serializable
 data class InstructionDTO(
     val id: String,
-    val text: String,
-    val images: List<String>
+    val text: String = "",
+    val images: List<String> = emptyList()
 )

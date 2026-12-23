@@ -1,7 +1,7 @@
 import { createUniqueId, For } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import type { RecipeTag } from "../shared/recipeTagCatalog"
-import { sectionTitleText } from "./recipeStyles"
+import { sectionTitleText } from "./styles/recipeStyles"
 
 export default function RecipeTagsLayout(props: { tags: JSX.Element }) {
   const headingId = createUniqueId()

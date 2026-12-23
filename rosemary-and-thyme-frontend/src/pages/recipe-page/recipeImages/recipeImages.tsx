@@ -3,7 +3,7 @@ import AddImageIcon from "../../../icons/AddImageIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import type { ImageDTO } from "../recipeStore"
-import { recipeBodyText, deleteButtonDecoration } from "../recipeStyles"
+import { recipeBodyText, deleteButtonDecoration } from "../styles/recipeStyles"
 
 /**
  * Opens the image picker and passes the selected file to the caller.

@@ -1,6 +1,5 @@
 package rosemary_and_thyme.services.recipe_service
 
-import aws.sdk.kotlin.services.s3.listObjectsV2
 import io.ktor.server.plugins.BadRequestException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -11,9 +10,9 @@ import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
 import rosemary_and_thyme.services.Service
 import rosemary_and_thyme.services.s3_service.PresignedOperation
+import rosemary_and_thyme.services.s3_service.findUploadedRecipeImages
 import rosemary_and_thyme.services.s3_service.getPresignedUrl
 import rosemary_and_thyme.services.s3_service.recipeImageObjectKey
-import rosemary_and_thyme.services.s3_service.recipeImageObjectKeyPrefix
 import java.util.UUID
 
 private const val MAX_RECIPE_IMAGES = 20
@@ -38,21 +37,26 @@ suspend fun RecipeService.uploadImages(
     imageIds: Set<String>,
     imageSizes: Map<String, Long>
 ): Set<ImageUploadResponse> {
+    if (imageIds.size > MAX_RECIPE_IMAGES) {
+        throw BadRequestException("Only $MAX_RECIPE_IMAGES images are allowed per recipe")
+    }
     if (imageIds.any { imageId -> runCatching { UUID.fromString(imageId) }.isFailure }) {
         throw BadRequestException("Every image id must be a valid UUID")
     }
 
     val recipeRecord = withContext(Dispatchers.IO) {
-        Service.dsl.select(RECIPES.CONTENT, RECIPES.IS_DRAFT)
+        val recipe = Service.dsl.select(RECIPES.CONTENT, RECIPES.IS_DRAFT)
             .from(RECIPES)
             .where(RECIPES.ID.eq(recipeId))
             .and(RECIPES.USER_ID.eq(userPrincipal.id))
             .fetchOne()
             ?: throw ResourceNotFoundException("Recipe with that id does not exist")
+        Service.dsl.requireActiveRecipeImageIds(recipeId, imageIds)
+        recipe
     }
 
     val existingImageIds = deserializeRecipeContent(
-        recipeRecord.get(RECIPES.CONTENT).toString()
+        checkNotNull(recipeRecord.get(RECIPES.CONTENT)).data()
     ).imageIds
 
     if (recipeRecord.get(RECIPES.IS_DRAFT) == true) {
@@ -63,38 +67,10 @@ suspend fun RecipeService.uploadImages(
         }
     }
 
-    val deletedImages = existingImageIds - imageIds
-    val newImages = imageIds - existingImageIds
-    val imagesAfterSave = (existingImageIds - deletedImages) + newImages
+    val uploaded = Service.s3Service.findUploadedRecipeImages(recipeId, userPrincipal.id, imageIds)
+    val missingImageIds = imageIds - uploaded.keys
 
-    if (imagesAfterSave.size > MAX_RECIPE_IMAGES) {
-        throw BadRequestException("Only $MAX_RECIPE_IMAGES images are allowed per recipe")
-    }
-
-    if (imageIds.isEmpty()) return emptySet()
-
-    val imagePrefix = Service.s3Service.recipeImageObjectKeyPrefix(
-        userId = userPrincipal.id.toString(),
-        recipeId = recipeId.toString()
-    )
-
-    val existingObjectKeys = Service.s3Client.listObjectsV2 {
-        bucket = Service.s3Bucket
-        prefix = imagePrefix
-        maxKeys = 1000
-    }.contents.orEmpty()
-        .mapNotNull { uploadedObject -> uploadedObject.key }
-        .toSet()
-
-    val missingImageIds = imageIds.filterTo(mutableSetOf()) { imageId ->
-        Service.s3Service.recipeImageObjectKey(
-            userId = userPrincipal.id.toString(),
-            recipeId = recipeId.toString(),
-            imageId = imageId
-        ) !in existingObjectKeys
-    }
-
-    return missingImageIds.mapTo(mutableSetOf()) { imageId ->
+    val grants = missingImageIds.mapTo(mutableSetOf()) { imageId ->
         val sizeBytes = imageSizes[imageId]
             ?: throw BadRequestException("Upload size is required for image $imageId")
 
@@ -117,4 +93,9 @@ suspend fun RecipeService.uploadImages(
             )
         )
     }
+
+    withContext(Dispatchers.IO) {
+        Service.dsl.requireActiveRecipeImageIds(recipeId, imageIds)
+    }
+    return grants
 }

@@ -14,7 +14,7 @@ import RecipeInformationLayout, {
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImagesEdit } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"
-import { recipeContentLayout } from "./recipeStyles"
+import { recipeContentLayout } from "./styles/recipeStyles"
 import RecipeTagsLayout from "./recipeTags"
 
 /** Composes the recipe editor from shared layouts and binds its fields to recipe store actions. */

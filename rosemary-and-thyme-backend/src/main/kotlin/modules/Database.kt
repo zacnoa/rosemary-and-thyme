@@ -12,18 +12,18 @@ import org.jooq.impl.DSL
  *
  * @return the jOOQ context used by the service layer
  */
-fun Application.configureDatabase(): DSLContext{
+fun Application.configureDatabase(): DSLContext {
 
-    val databaseConfig=environment.config.config("database")
+    val databaseConfig = environment.config.config("database")
 
-    val hikariConfig= HikariConfig().apply{
+    val hikariConfig = HikariConfig().apply {
         jdbcUrl = databaseConfig.property("url").getString()
         username = databaseConfig.property("user").getString()
         password = databaseConfig.property("password").getString()
-        
-        maximumPoolSize=20
+
+        maximumPoolSize = 20
     }
-    val dataSource= HikariDataSource(hikariConfig)
+    val dataSource = HikariDataSource(hikariConfig)
 
     return DSL.using(dataSource, SQLDialect.POSTGRES)
 }

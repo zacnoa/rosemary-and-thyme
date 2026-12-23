@@ -20,6 +20,8 @@ import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import rosemary_and_thyme.models.auth.UserSession
+import rosemary_and_thyme.modules.GoogleLinkIntent
+import rosemary_and_thyme.services.CryptoService
 import rosemary_and_thyme.models.requests.LoginRequest
 import rosemary_and_thyme.models.requests.PasswordResetRequest
 import rosemary_and_thyme.models.requests.ConfirmPasswordResetRequest
@@ -81,7 +83,8 @@ fun Route.authRoutes() {
         }
         // Starts Google authentication or registration.
         get("/google") {
-            call.respondRedirect ( "/oidc/google/login" )
+            call.sessions.clear<GoogleLinkIntent>()
+            call.respondRedirect("/oidc/google/login")
         }
         // Returns the same public response for missing accounts and accepted reset requests.
         post("/password-reset/request") {
@@ -110,6 +113,12 @@ fun Route.authRoutes() {
         }
         // Ends the current user session.
         authenticate("auth-session") {
+            post("/google/link") {
+                val session = checkNotNull(call.sessions.get<UserSession>())
+                call.sessions.set(GoogleLinkIntent(CryptoService.sha256(session.cookie)))
+                call.response.header(HttpHeaders.Location, "/oidc/google/login")
+                call.respond(HttpStatusCode.SeeOther)
+            }
 
             post("/logout") {
                 val session = checkNotNull(call.sessions.get<UserSession>())

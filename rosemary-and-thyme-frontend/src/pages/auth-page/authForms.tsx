@@ -105,6 +105,9 @@ export function AuthCredentialsForm(props: {
           ? props.submitting ? "Signing in…" : "Sign in"
           : props.submitting ? "Creating account…" : "Create account"}
       </Button>
+      <Show when={props.mode === "register"}>
+        <p class="text-sm">Read our <a href="/privacy-policy" class="underline underline-offset-4">Privacy Policy</a> to learn how we handle your data.</p>
+      </Show>
     </form>
   )
 }

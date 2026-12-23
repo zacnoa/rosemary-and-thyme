@@ -1,25 +1,42 @@
 package rosemary_and_thyme.modules
 
 import io.ktor.server.application.Application
+import io.ktor.server.application.log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jooq.exception.DataAccessException
 import rosemary_and_thyme.services.Service
+import rosemary_and_thyme.services.cron_service.deleteRemovedRecipeImages
 import rosemary_and_thyme.services.cron_service.deleteRequestedUsers
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
-/** Runs account cleanup at startup and then daily while the application is running. */
+/** Runs account deletion and processes queued R2 cleanup while the application is running. */
 fun Application.configureCron() {
     launch(Dispatchers.IO) {
         while (isActive) {
-            runCatching { Service.cronService.deleteRequestedUsers() }
-                .onFailure { error ->
-                    if (error !is DataAccessException) throw error
-                }
-
+            try {
+                Service.cronService.deleteRequestedUsers()
+            } catch (error: DataAccessException) {
+                log.error("Scheduled account deletion failed", error)
+            }
             delay(1.days)
+        }
+    }
+
+    launch(Dispatchers.IO) {
+        while (isActive) {
+            try {
+                Service.cronService.deleteRemovedRecipeImages()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                log.error("Scheduled recipe image cleanup failed", error)
+            }
+            delay(1.minutes)
         }
     }
 }

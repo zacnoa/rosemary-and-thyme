@@ -1,0 +1,39 @@
+.shadow {
+  transform: translate(var(--shadow-start-x), var(--shadow-y));
+}
+
+.blue {
+  fill: var(--color-blue);
+  --shadow-start-x: -8.1px;
+  --shadow-end-x: 8.1px;
+  --shadow-y: 8.1px;
+  --shadow-delay: 0ms;
+}
+
+.green {
+  fill: var(--color-green);
+  --shadow-start-x: -5.4px;
+  --shadow-end-x: 5.4px;
+  --shadow-y: 5.4px;
+  --shadow-delay: 90ms;
+}
+
+.orange {
+  fill: var(--color-orange);
+  --shadow-start-x: -2.7px;
+  --shadow-end-x: 2.7px;
+  --shadow-y: 2.7px;
+  --shadow-delay: 180ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shadow {
+    animation: shadow-shift 900ms ease-in-out var(--shadow-delay) infinite alternate;
+  }
+}
+
+@keyframes shadow-shift {
+  to {
+    transform: translate(var(--shadow-end-x), var(--shadow-y));
+  }
+}

@@ -4,6 +4,8 @@ import kotlinx.serialization.json.Json
 import rosemary_and_thyme.models.responses.RecipeContentDTO
 import rosemary_and_thyme.services.RecipeService
 
+private val recipeContentJson = Json { encodeDefaults = true }
+
 /**
  * Serializes structured recipe content for storage in the database.
  *
@@ -11,4 +13,4 @@ import rosemary_and_thyme.services.RecipeService
  * @return the content encoded as a JSON string
  */
 fun RecipeService.serializeRecipeContent(content: RecipeContentDTO): String =
-    Json.encodeToString(RecipeContentDTO.serializer(), content)
+    recipeContentJson.encodeToString(RecipeContentDTO.serializer(), content)

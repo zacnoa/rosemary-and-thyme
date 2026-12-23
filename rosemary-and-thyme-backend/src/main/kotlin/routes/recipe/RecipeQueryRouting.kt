@@ -105,8 +105,8 @@ fun Route.recipeQueryingRoutes() {
 
         val workerBaseUrl = call.application.environment.config
             .property("recipeMedia.workerBaseUrl").getString().trimEnd('/')
-        val items = page.items.mapTo(linkedSetOf()) { item ->
-            val imageId = item.imageId ?: return@mapTo item
+        val items = page.items.map { item ->
+            val imageId = item.imageId ?: return@map item
 
             val mediaAccessToken = Service.s3Service.mediaAccessToken(
                 workerBaseUrl = workerBaseUrl,

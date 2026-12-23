@@ -45,7 +45,7 @@ export function validateRecipeSaveContent(content: RecipeSaveContent) {
   const imageIds = new Set(content.imageIds)
   const instructionImages = new Set(instructions.flatMap(([, instruction]) => instruction.images))
 
-  if (!content.title.length) errors.push("Enter a recipe title.")
+  if (!content.title.trim()) errors.push("Enter a recipe title.")
   if (content.title.length > 60) errors.push("Shorten the title to 60 characters or fewer.")
   if (imageIds.size > 20) errors.push("Keep at most 20 images in the recipe.")
   if ([...imageIds, ...content.heroImagesOrder, ...instructionImages].some(id => !isUuid(id))) {
@@ -92,8 +92,8 @@ export function validateRecipeSaveContent(content: RecipeSaveContent) {
   if (content.heroImagesOrder.some(id => instructionImages.has(id))) {
     errors.push("An image cannot appear in both the gallery and an instruction.")
   }
-  if (!Number.isInteger(content.portions) || content.portions < -32768 || content.portions > 32767) {
-    errors.push("Enter a whole number of portions between −32,768 and 32,767.")
+  if (!Number.isInteger(content.portions) || content.portions < 1 || content.portions > 32767) {
+    errors.push("Enter a whole number of portions between 1 and 32,767.")
   }
   if (ingredients.some(([, ingredient]) => (ingredient.unit?.length ?? 0) > maxIngredientUnitLength)) {
     errors.push("Shorten ingredient units to 32 characters or fewer.")

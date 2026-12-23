@@ -4,7 +4,7 @@ import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImages, RecipeImagesEdit } from "../recipeImages/recipeImages"
 import type { RecipeDTO } from "../recipeStore"
-import { editFieldLayout, addItemButtonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../recipeStyles"
+import { editFieldLayout, addItemButtonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
 
 const listLayout = "list-none space-y-4 px-2 py-3"
 const stepHeader = "border-b-2 border-orange text-lg sm:text-xl md:text-2xl"
@@ -103,7 +103,7 @@ export function RecipeInstructionsEdit(props: Pick<RecipeDTO, "instructions" | "
                         class={editFieldLayout}
                         rows={1}
                         value={instruction().text}
-                        onChange={event => props.editInstruction(id, event.currentTarget.value)}
+                        onInput={event => props.editInstruction(id, event.currentTarget.value)}
                       />
                     </label>
                     <Button

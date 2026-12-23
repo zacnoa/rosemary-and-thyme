@@ -11,6 +11,8 @@ import rosemary_and_thyme.services.CryptoService
 import rosemary_and_thyme.services.Service
 
 
+private val registrationEmailPattern = Regex("[^\\s@\\p{Cntrl}]+@[^\\s@\\p{Cntrl}]+")
+
 /**
  * Registers a user while preserving the supplied username for display.
  * Username and email values are normalized separately for case-insensitive uniqueness checks.
@@ -20,20 +22,26 @@ import rosemary_and_thyme.services.Service
  * @param password plaintext password to encode before storage
  * @param email email address associated with the account
  * @return verification ID for the client and code for email delivery
- * @throws BadRequestException if the normalized email is blank or too long
+ * @throws BadRequestException if the username, email, or password is invalid
  * @throws UserAlreadyExists if the insert conflicts with an existing user
  */
 suspend fun AuthService.registerUser(username: String, password: String, email: String): EmailVerificationDelivery {
     val normalizedUsername = username.trim().lowercase()
     val normalizedEmail = email.trim().lowercase()
 
-    if (normalizedEmail.isBlank()) {
-        throw BadRequestException("Email must not be blank")
+    if (normalizedUsername.isBlank() || username.length > 60 || normalizedUsername.length > 60 || '\u0000' in username) {
+        throw BadRequestException("Username must contain 1 to 60 characters")
+    }
+    if (normalizedEmail.length > 255 || !registrationEmailPattern.matches(normalizedEmail)) {
+        throw BadRequestException("A valid email address is required")
     }
 
-    val hashedPassword = CryptoService.hashPassword(password)
+    if (password.isBlank() || password.length > 1024) {
+        throw BadRequestException("Password must not be blank or longer than 1024 characters")
+    }
 
     return withContext(Dispatchers.IO) {
+        val hashedPassword = CryptoService.hashPassword(password)
         Service.dsl.transactionResult { configuration ->
             val tx = DSL.using(configuration)
             tx.insertInto(USERS)
@@ -44,7 +52,7 @@ suspend fun AuthService.registerUser(username: String, password: String, email: 
                 .onConflict()
                 .doNothing()
                 .execute().also { affectedRows ->
-                    if (affectedRows == 0) throw UserAlreadyExists("A user with that username already exists")
+                    if (affectedRows == 0) throw UserAlreadyExists("The username or email is already in use")
                 }
 
             Service.authService.requestEmailVerification(normalizedEmail, tx)

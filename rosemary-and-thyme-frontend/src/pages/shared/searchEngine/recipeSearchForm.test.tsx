@@ -132,7 +132,7 @@ test("closes the filter panel only when Apply succeeds", () => {
   ))
 
   try {
-    const filters = view.getByRole("button", { name: "Filters", exact: true })
+    const filters = view.getByRole("button", { name: "Filters" })
     filters.click()
     flush()
     const apply = view.getByRole("button", { name: "Apply filters" })
@@ -140,7 +140,7 @@ test("closes the filter panel only when Apply succeeds", () => {
     flush()
     expect(filters.getAttribute("aria-expanded")).toBe("true")
 
-    view.getByRole("button", { name: "Search", exact: true }).click()
+    view.getByRole("button", { name: "Search" }).click()
     flush()
     expect(filters.getAttribute("aria-expanded")).toBe("true")
 
@@ -174,7 +174,7 @@ test("clears filter fields without submitting or changing the recipe name", () =
     title.value = "Tomato and basil"
     title.dispatchEvent(new Event("input", { bubbles: true }))
     flush()
-    view.getByRole("button", { name: "Clear filters", exact: true }).click()
+    view.getByRole("button", { name: "Clear filters" }).click()
     flush()
 
     const form = new FormData(title.form!)

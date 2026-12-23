@@ -1,4 +1,4 @@
-import { createEffect } from "solid-js"
+import { createEffect, Show } from "solid-js"
 import Button from "../button"
 import type { Notification } from "./notificationContext"
 import styles from "./notificationBubble.module.css"
@@ -51,6 +51,11 @@ export default function NotificationBubble(props: {
         class="min-w-0 flex-1 self-center py-2 wrap-anywhere whitespace-pre-line max-h-[60dvh] overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {props.notification.message}
+        <Show when={props.notification.pending}>
+          <div class={styles.progressTrack} role="progressbar" aria-label={props.notification.message}>
+            <span class={styles.progressFill} />
+          </div>
+        </Show>
       </div>
       <Button
         square

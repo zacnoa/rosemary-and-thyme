@@ -7,6 +7,7 @@ import io.ktor.server.sessions.Sessions
 import io.ktor.server.sessions.cookie
 import io.ktor.server.sessions.maxAge
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import rosemary_and_thyme.models.auth.UserSession
 
 /**
@@ -20,6 +21,13 @@ fun Application.configureSession() {
       cookie.maxAge = 30.days
       cookie.httpOnly = true
       cookie.secure = true
+    }
+    cookie<GoogleLinkIntent>("__Host-google_link") {
+      cookie.path = "/"
+      cookie.maxAge = 5.minutes
+      cookie.httpOnly = true
+      cookie.secure = true
+      cookie.extensions["SameSite"] = "Lax"
     }
   }
 }

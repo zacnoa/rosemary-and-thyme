@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import CookingPotIcon from "../../../icons/CookingPotIcon";
 import HeartIcon from "../../../icons/HeartIcon";
-import { editFieldLayout, recipeBodyText, recipeTitleText } from "../recipeStyles";
+import { editFieldLayout, recipeBodyText, recipeTitleText } from "../styles/recipeStyles";
 
 const headerEditFieldWrapper = "block p-2"
 
@@ -145,7 +145,7 @@ export function RecipeTitleEdit(props: { title: string; setTitle: (title: string
         class={[editFieldLayout, recipeTitleText]}
         rows={1}
         value={props.title}
-        onChange={(event) => props.setTitle(event.currentTarget.value)}
+        onInput={(event) => props.setTitle(event.currentTarget.value)}
       />
     </label>
   )
@@ -169,7 +169,7 @@ export function RecipeDescriptionEdit(props: {
         class={[editFieldLayout, recipeBodyText]}
         rows={3}
         value={props.description}
-        onChange={(event) => props.setDescription(event.currentTarget.value)}
+        onInput={(event) => props.setDescription(event.currentTarget.value)}
       />
     </label>
   )

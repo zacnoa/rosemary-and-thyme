@@ -1,5 +1,5 @@
-import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js"
-import { buttonDecoration } from "../../recipe-page/recipeStyles"
+import { createSignal, createUniqueId, For, Show } from "solid-js"
+import { accentButtonDecoration } from "../styles/buttonStyles"
 import Button from "../button"
 import RecipeTagPicker from "../recipeTagPicker"
 import IngredientFilters from "./ingredientFilters"
@@ -21,32 +21,20 @@ export default function RecipeSearchForm(props: {
 
   const [title, setTitle] = createSignal(() => props.query)
   const [filtersExpanded, setFiltersExpanded] = createSignal<boolean>()
-  const [draftDifficulty, setDraftDifficulty] = createSignal<string>()
-  const [draftSort, setDraftSort] = createSignal<string>()
+  const [difficulty, setDifficulty] = createSignal(() => props.filters.difficulty || "0")
+  const [sort, setSort] = createSignal(() => props.filters.sort)
+  const [tagIds, setTagIds] = createSignal(() => props.filters.tagIds)
   const [ingredientReset, setIngredientReset] = createSignal(0)
-  const [draftTagIds, setDraftTagIds] = createSignal<string[]>()
-  const tagIds = () => draftTagIds() ?? props.filters.tagIds
+  const headingId = createUniqueId()
+  const inputId = createUniqueId()
   const panelId = createUniqueId()
   const filtersOpen = () => filtersExpanded() ?? (props.filters.ingredients.length > 0 || props.filters.tagIds.length > 0)
-  const difficulty = () => draftDifficulty() ?? (props.filters.difficulty || "0")
   const difficultyLabel = () => difficulty() === "0" ? "Any difficulty" : `${difficulty()} / 5`
 
-  createEffect(() => props.filters.difficulty, () => {
-    setDraftDifficulty(undefined)
-  })
-
-  createEffect(() => props.filters.tagIds, () => {
-    setDraftTagIds(undefined)
-  })
-
-  createEffect(() => props.filters.sort, () => {
-    setDraftSort(undefined)
-  })
-
   function clearFilters() {
-    setDraftDifficulty("0")
-    setDraftSort("most-liked")
-    setDraftTagIds([])
+    setDifficulty("0")
+    setSort("most-liked")
+    setTagIds([])
     setIngredientReset(version => version + 1)
   }
 
@@ -62,7 +50,7 @@ export default function RecipeSearchForm(props: {
     <form
       action={props.path}
       role="search"
-      aria-labelledby="recipe-search-title"
+      aria-labelledby={headingId}
       onSubmit={(event) => {
         const applied = props.onSubmit(event)
         if (applied && event.submitter?.getAttribute("name") === "applyFilters") {
@@ -70,11 +58,11 @@ export default function RecipeSearchForm(props: {
         }
       }}
     >
-      <h2 id="recipe-search-title" class={[searchTitleText, "mb-3"]}>{props.title}</h2>
-      <label for="recipe-search" class={searchLabelLayout}>Recipe name</label>
+      <h2 id={headingId} class={[searchTitleText, "mb-3"]}>{props.title}</h2>
+      <label for={inputId} class={searchLabelLayout}>Recipe name</label>
       <div class={searchControlsLayout}>
         <input
-          id="recipe-search"
+          id={inputId}
           name="q"
           type="search"
           value={title()}
@@ -90,7 +78,7 @@ export default function RecipeSearchForm(props: {
         >
           Filters
         </Button>
-        <Button type="submit" decoration={buttonDecoration}>Search</Button>
+        <Button type="submit" decoration={accentButtonDecoration}>Search</Button>
       </div>
       <div
         id={panelId}
@@ -111,15 +99,15 @@ export default function RecipeSearchForm(props: {
               step="1"
               value={difficulty()}
               aria-valuetext={difficultyLabel()}
-              onInput={(event) => setDraftDifficulty(event.currentTarget.value)}
+              onInput={(event) => setDifficulty(event.currentTarget.value)}
               class={difficultyInputLayout}
             />
           </label>
           <label class="grid gap-1">
             Sort by
-            <select name="sort" class={filterSelectLayout} onChange={(event) => setDraftSort(event.currentTarget.value)}>
+            <select name="sort" class={filterSelectLayout} onChange={(event) => setSort(event.currentTarget.value)}>
               <For each={recipeSearchSorts}>
-                {(sort) => <option value={sort.value} selected={(draftSort() ?? props.filters.sort) === sort.value}>{sort.label}</option>}
+                {option => <option value={option.value} selected={sort() === option.value}>{option.label}</option>}
               </For>
             </select>
           </label>
@@ -128,7 +116,7 @@ export default function RecipeSearchForm(props: {
           <IngredientFilters ingredients={props.filters.ingredients} resetVersion={ingredientReset()} />
           <div class={tagFiltersLayout}>
             <Show when={filtersOpen()}>
-              <RecipeTagPicker selected={tagIds()} onChange={setDraftTagIds} />
+              <RecipeTagPicker selected={tagIds()} onChange={setTagIds} />
             </Show>
             <For each={tagIds()}>{(id) => <input type="hidden" name="tag" value={id} />}</For>
           </div>

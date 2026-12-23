@@ -31,7 +31,7 @@ export const recipeSearchSorts = [
 
 export const recipeSearchPath = "/recipes"
 
-export function useRecipeSearch(onSubmit?: () => void, path = recipeSearchPath) {
+export function useRecipeSearch(options: { path?: () => string; onSubmit?: () => void } = {}) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
 
@@ -83,8 +83,9 @@ export function useRecipeSearch(onSubmit?: () => void, path = recipeSearchPath) 
     if (sort !== "most-liked") search.set("sort", sort)
     for (const ingredient of byName.values()) search.append(ingredientParameter(ingredient.requirement), ingredient.name)
     for (const id of new Set(form.getAll("tag").map(String))) search.append("tag", id)
+    const path = options.path?.() ?? recipeSearchPath
     navigate(search.size ? `${path}?${search}` : path)
-    onSubmit?.()
+    options.onSubmit?.()
     return true
   }
 

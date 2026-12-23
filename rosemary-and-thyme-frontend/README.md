@@ -222,3 +222,7 @@ publish = "dist/client"
 The plugin generates the catch-all function, gives static files precedence, preserves streaming, and emulates Netlify platform features during `vite dev`. Set `API_URL` in the site's environment settings. No handwritten Netlify Function or Netlify CLI is required.
 
 ## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
+
+## Auth browser regression test
+
+Start the local backend with its development seed and serve a fresh frontend production build. Set `CHROMIUM_BIN` to Chrome, Chromium, or Chrome Headless Shell, then set `AUTH_TEST_EMAIL` and `AUTH_TEST_PASSWORD` to a test account. Run `pnpm test:auth-browser`. Set `AUTH_TEST_ORIGIN` if the frontend uses a port other than 3000.

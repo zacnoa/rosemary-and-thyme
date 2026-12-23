@@ -4,7 +4,7 @@ import { NotificationContext } from "../shared/notification-context/notification
 import DockProvider, { DockModule } from "../shared/dock-context/dockContext"
 import DockNavigation from "../shared/dock-context/dockNavigation"
 import { RecipeContext } from "./recipeContext"
-import { recipeContentLayout } from "./recipeStyles"
+import { recipeContentLayout } from "./styles/recipeStyles"
 import RecipeTagsLayout, { RecipeTags } from "./recipeTags"
 import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
 import RecipeInformationLayout, {
@@ -18,19 +18,15 @@ import RecipeSideNotesLayout, { RecipeSideNotes } from "./recipeSideNotes/recipe
 import { updateRecipeReaction } from "./updateRecipeReaction"
 import RecipeIngredientsDock from "./recipeIngredientsDock"
 
-
-
 /** Renders the recipe viewer with portion scaling and authenticated reaction controls. */
 export default function RecipeContent() {
-
   const { recipe, setLikes, setTimesMade } = useContext(RecipeContext)
   const user = useContext(UserContext)
   const { notify, dismiss } = useContext(NotificationContext)
   const [selectedPortions, setSelectedPortions] = createSignal<number>()
-  /** Returns the original portion count, clamped to at least one for scaling. */
   const basePortions = () => Math.max(1, recipe.portions)
-  /** Returns the viewer’s selection or the original portion count. */
   const portions = () => selectedPortions() ?? basePortions()
+  const portionScale = () => portions() / basePortions()
 
   const [liked, setLiked] = createSignal(() => recipe.likedByViewer)
   const [reactionPending, setReactionPending] = createSignal(false)
@@ -96,7 +92,7 @@ export default function RecipeContent() {
             ingredients={recipe.ingredients}
             ingredientsOrder={recipe.ingredientsOrder}
             portions={portions()}
-            portionScale={portions() / basePortions()}
+            portionScale={portionScale()}
           />
         }
       />
@@ -147,7 +143,7 @@ export default function RecipeContent() {
             <RecipeIngredients
               ingredients={recipe.ingredients}
               ingredientsOrder={recipe.ingredientsOrder}
-              portionScale={portions() / basePortions()}
+              portionScale={portionScale()}
             />
           }
           information={
@@ -167,7 +163,7 @@ export default function RecipeContent() {
           }
         />
         <RecipeSideNotesLayout notes={<RecipeSideNotes text={recipe.sideNote} />} />
-        <Show when={recipe.tags?.length && recipe.tags}>
+        <Show when={recipe.tags?.length ? recipe.tags : undefined}>
           {(tags) => <RecipeTagsLayout tags={<RecipeTags tags={tags()} />} />}
         </Show>
       </article>

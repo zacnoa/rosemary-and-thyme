@@ -5,6 +5,5 @@ export const recipeBodyText = "text-sm sm:text-base md:text-xl"
 const editControlLayout = "block w-full border-b border-foreground/30 bg-transparent px-2 py-1 focus:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 export const editFieldLayout = `${editControlLayout} field-sizing-content resize-none`
 export const editInputLayout = `${editControlLayout} min-w-0`
-export const buttonDecoration = "border-orange bg-background hover:bg-orange/10"
 export const addItemButtonDecoration = "border-orange bg-orange/80 hover:bg-orange"
 export const deleteButtonDecoration = "border-foreground/50 bg-background hover:border-red hover:bg-[color-mix(in_oklab,var(--color-red)_12%,var(--color-background))]"

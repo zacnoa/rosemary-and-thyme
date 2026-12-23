@@ -1,11 +1,13 @@
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
 import { createHttpError } from "../shared/error-page/createHttpError"
-import type { RecipeDTO } from "./recipeStore"
+import type { IngredientDTO, InstructionDTO, RecipeDTO } from "./recipeStore"
 
-type RecipeResponse = Omit<RecipeDTO, "images" | "createdDate"> & {
+type RecipeResponse = Omit<RecipeDTO, "images" | "createdDate" | "ingredients" | "instructions"> & {
   images: Record<string, string>
   createdDate: string
+  ingredients: Record<string, Omit<IngredientDTO, "amount"> & Partial<Pick<IngredientDTO, "amount">>>
+  instructions: Record<string, Pick<InstructionDTO, "id"> & Partial<Pick<InstructionDTO, "text" | "images">>>
 }
 
 type RecipeResult =
@@ -57,6 +59,19 @@ export async function getRecipe(id: string): Promise<RecipeDTO> {
   return {
     ...recipe,
     createdDate: new Date(recipe.createdDate),
+    ingredients: Object.fromEntries(
+      Object.entries(recipe.ingredients).map(([id, ingredient]) => [id, {
+        ...ingredient,
+        amount: ingredient.amount ?? 0,
+      }])
+    ),
+    instructions: Object.fromEntries(
+      Object.entries(recipe.instructions).map(([id, instruction]) => [id, {
+        ...instruction,
+        text: instruction.text ?? "",
+        images: instruction.images ?? [],
+      }])
+    ),
     images: Object.fromEntries(
       Object.entries(recipe.images).map(([id, url]) => [id, { id, url }])
     ),

@@ -35,14 +35,12 @@ suspend fun UserService.requestUserDelete(user: UserPrincipal): OffsetDateTime =
  * @return the number of updated rows
  * @throws IllegalStateException if exactly one account was not updated
  */
-suspend fun UserService.cancelUserDelete(user:UserPrincipal) = withContext(Dispatchers.IO) {
-   Service.dsl.update(USERS)
+suspend fun UserService.cancelUserDelete(user: UserPrincipal): Int = withContext(Dispatchers.IO) {
+    val updated = Service.dsl.update(USERS)
         .setNull(USERS.DELETION_REQUESTED_AT)
         .where(USERS.ID.eq(user.id))
-       .execute().also{affectedRows->
-           check(affectedRows==1){
-               "Expected one affecter row, but updated $affectedRows"
-           }
-       }
-}
+        .execute()
 
+    check(updated == 1) { "Expected to update one account, updated $updated" }
+    updated
+}

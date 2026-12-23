@@ -90,7 +90,7 @@ components when they make the code easier to read or reuse.
   [searchEngine.tsx](src/pages/shared/searchEngine/searchEngine.tsx).
 - Keep the current search term in URL query parameters. Reset pagination when the
   criteria change, and pass the previous response's `X-Next-Cursor` back to Kotlin
-  when loading more. See [the recipe search route](src/routes/recipes/index.tsx) and
+  when loading more. See [the shared recipe search](src/pages/shared/searchEngine/recipeSearch.tsx) and
   [searchRecipes.ts](src/pages/shared/searchEngine/searchRecipes.ts).
 
 ## Theme and controls

@@ -4,6 +4,7 @@ import io.ktor.server.plugins.BadRequestException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jooq.Condition
+import org.jooq.DSLContext
 import org.jooq.Field
 import org.jooq.impl.DSL
 import org.jooq.impl.SQLDataType
@@ -24,7 +25,7 @@ import java.util.UUID
  * @property nextCursor position of the last returned recipe, or `null` when there is no next page
  */
 data class RecipeSearchPage(
-    val items: Set<RecipeFeedItem>,
+    val items: List<RecipeFeedItem>,
     val nextCursor: String?
 )
 
@@ -78,9 +79,7 @@ private fun <T> recipeFeedCursorCondition(field: Field<T>, value: T, recipeId: U
  * Applies trigram title matching and ingredient filtering when supplied. Ingredient names are
  * resolved in one batch before matching the generated ingredient vector. When required and
  * optional ingredients are both supplied, an optional match ranks ahead of the selected sort.
- * Fetches one extra
- * row to determine whether another page exists. Visible recipes include public recipes and
- * the viewer's own private recipes.
+ * Fetches one extra row to detect the next page. Public recipes and the viewer's private recipes are visible.
  *
  * @param query trimmed recipe title search term
  * @param limit maximum number of recipes to return, validated by the route
@@ -112,18 +111,6 @@ suspend fun RecipeService.searchRecipes(
             ?.takeIf { position -> position.sort == sort }
             ?: throw BadRequestException("Invalid recipe search cursor")
     }
-    val cursorCondition = cursor?.let {
-        when (sort) {
-            RecipeFeedSort.MOST_LIKED -> recipeFeedCursorCondition(likeCount, it.value.toInt(), it.recipeId)
-            RecipeFeedSort.MOST_MADE -> recipeFeedCursorCondition(RECIPES.TIMES_MADE, it.value.toInt(), it.recipeId)
-            RecipeFeedSort.MOST_RECENT -> recipeFeedCursorCondition(
-                RECIPES.CREATED_DATE,
-                OffsetDateTime.parse(it.value),
-                it.recipeId
-            )
-        }
-    }
-
     val viewerLikes = DSL.count(RECIPE_LIKES.RECIPE_ID)
         .filterWhere(viewerId?.let { RECIPE_LIKES.USER_ID.eq(it) } ?: DSL.falseCondition())
         .`as`("viewer_likes")
@@ -133,27 +120,21 @@ suspend fun RecipeService.searchRecipes(
         RECIPES.CONTENT
     ).`as`("first_image_id")
 
+    val rankField = DSL.field(DSL.name("optional_ingredient_rank"), SQLDataType.INTEGER)
     val rows = withContext(Dispatchers.IO) {
-        val groups = Service.dsl.resolveIngredientGroups(filters.ingredients + filters.optionalIngredients)
-        val requiredMatch = ingredientVectorMatch(buildIngredientTsQuery(
-            filters.ingredients.mapNotNull(groups::get).distinct(), filters.ingredientMatch
-        ))
-        val optionalMatch = ingredientVectorMatch(buildIngredientTsQuery(
-            filters.optionalIngredients.mapNotNull(groups::get).distinct(), IngredientMatchMode.ANY
-        ))
+        val (requiredMatch, optionalMatch) = Service.dsl.ingredientMatches(filters)
         val optionalRank = optionalMatch?.takeIf { requiredMatch != null }?.let {
             DSL.`when`(it, DSL.inline(1)).otherwise(DSL.inline(0))
         }
         val optionalRankSelection = (optionalRank ?: DSL.inline(null, SQLDataType.INTEGER))
             .`as`("optional_ingredient_rank")
-        val pageCondition = if (cursor != null && optionalRank != null) {
-            val rank = cursor.optionalRank ?: throw BadRequestException("Invalid recipe search cursor")
-            optionalRank.lt(rank).or(optionalRank.eq(rank).and(checkNotNull(cursorCondition)))
-        } else {
-            if (cursor?.optionalRank != null) throw BadRequestException("Invalid recipe search cursor")
-            cursorCondition ?: DSL.noCondition()
-        }
-        val ordering = listOfNotNull(optionalRank?.let { optionalRankSelection.desc() }, sortField.desc(), RECIPES.ID.desc())
+        val pageCondition = cursor?.let { recipeFeedPageCondition(it, likeCount, optionalRank) }
+            ?: DSL.noCondition()
+        val ordering = listOfNotNull(
+            optionalRank?.let { optionalRankSelection.desc() },
+            sortField.desc(),
+            RECIPES.ID.desc()
+        )
 
         Service.dsl.select(
             RECIPES.ID,
@@ -192,7 +173,7 @@ suspend fun RecipeService.searchRecipes(
             .fetch()
     }
 
-    val items = rows.take(limit).mapTo(linkedSetOf<RecipeFeedItem>()) { row ->
+    val items = rows.take(limit).map { row ->
         val recipeId = checkNotNull(row.get(RECIPES.ID)).toString()
         val userId = checkNotNull(row.get(RECIPES.USER_ID)).toString()
 
@@ -221,7 +202,7 @@ suspend fun RecipeService.searchRecipes(
             sort = sort,
             value = checkNotNull(last.get(sortField)).toString(),
             recipeId = checkNotNull(last.get(RECIPES.ID)),
-            optionalRank = last.get("optional_ingredient_rank", Int::class.javaObjectType)
+            optionalRank = last.get(rankField)
         )
     } else {
         null
@@ -232,4 +213,40 @@ suspend fun RecipeService.searchRecipes(
 
 private fun ingredientVectorMatch(query: String?): Condition? = query?.let {
     DSL.condition("{0} @@ CAST({1} AS tsquery)", RECIPES.TS_INGREDIENTS, DSL.`val`(it))
+}
+
+private fun DSLContext.ingredientMatches(filters: FilterConditions): Pair<Condition?, Condition?> {
+    val groups = resolveIngredientGroups(filters.ingredients + filters.optionalIngredients)
+    val required = buildIngredientTsQuery(
+        filters.ingredients.mapNotNull(groups::get).distinct(),
+        filters.ingredientMatch
+    )
+    val optional = buildIngredientTsQuery(
+        filters.optionalIngredients.mapNotNull(groups::get).distinct(),
+        IngredientMatchMode.ANY
+    )
+    return ingredientVectorMatch(required) to ingredientVectorMatch(optional)
+}
+
+private fun recipeFeedPageCondition(
+    cursor: CryptoService.RecipeFeedCursor,
+    likeCount: Field<Int>,
+    optionalRank: Field<Int>?
+): Condition {
+    val sortCondition = when (cursor.sort) {
+        RecipeFeedSort.MOST_LIKED ->
+            recipeFeedCursorCondition(likeCount, cursor.value.toInt(), cursor.recipeId)
+        RecipeFeedSort.MOST_MADE ->
+            recipeFeedCursorCondition(RECIPES.TIMES_MADE, cursor.value.toInt(), cursor.recipeId)
+        RecipeFeedSort.MOST_RECENT ->
+            recipeFeedCursorCondition(RECIPES.CREATED_DATE, OffsetDateTime.parse(cursor.value), cursor.recipeId)
+    }
+
+    val rank = cursor.optionalRank
+    if (rank == null && optionalRank == null) return sortCondition
+    if (rank == null || optionalRank == null) {
+        throw BadRequestException("Invalid recipe search cursor")
+    }
+
+    return optionalRank.lt(rank).or(optionalRank.eq(rank).and(sortCondition))
 }
