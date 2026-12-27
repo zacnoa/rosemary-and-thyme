@@ -34,3 +34,16 @@ export async function updateAccount(action: AccountAction): Promise<
 
   return { ok: true, deletionScheduledFor: date }
 }
+
+export async function updateLanguage(language: string | null) {
+  "use server"
+  const cookie = getRequestEvent()?.request.headers.get("cookie")
+  if (!cookie) return false
+  const response = await fetch(new URL("/user/language", env.API_URL), {
+    method: "PATCH",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ language }),
+    signal: AbortSignal.timeout(15000),
+  })
+  return response.ok
+}

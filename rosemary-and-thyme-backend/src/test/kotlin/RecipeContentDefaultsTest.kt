@@ -31,9 +31,9 @@ class RecipeContentDefaultsTest {
 
     @Test
     fun `create and replace default missing portions and collections`() {
-        val create = Json.decodeFromString<PostRecipeRequest>("""{"title":"Soup","cookTime":"10m"}""")
+        val create = Json.decodeFromString<PostRecipeRequest>("""{"id":"20000000-0000-4000-8000-000000000001","language":"en", "title":"Soup","cookTime":"10m"}""")
         val replace = Json.decodeFromString<PutRecipeRequest>(
-            """{"title":"Soup","cookTime":"10m","version":1,"isPrivate":false}"""
+            """{"language":"en", "title":"Soup","cookTime":"10m","version":1,"isPrivate":false}"""
         )
 
         assertEquals(1, create.portions.toInt())
@@ -44,8 +44,8 @@ class RecipeContentDefaultsTest {
 
     @Test
     fun `create and replace reject nonpositive portions`() {
-        val create = PostRecipeRequest(title = "Soup", cookTime = "10m", portions = 0)
-        val replace = PutRecipeRequest(title = "Soup", cookTime = "10m", portions = -1, version = 1, isPrivate = false)
+        val create = PostRecipeRequest(id = "20000000-0000-4000-8000-000000000001", language = "en", title = "Soup", cookTime = "10m", portions = 0)
+        val replace = PutRecipeRequest(language = "en", title = "Soup", cookTime = "10m", portions = -1, version = 1, isPrivate = false)
 
         assertContains(Service.recipeService.validateRecipe(create), "Portions must be greater than zero")
         assertContains(Service.recipeService.validateRecipe(replace), "Portions must be greater than zero")

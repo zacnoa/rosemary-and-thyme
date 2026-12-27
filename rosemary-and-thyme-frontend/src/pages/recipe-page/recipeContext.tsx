@@ -24,7 +24,7 @@ export default function RecipeProvider(props: ParentProps<{ id: string; onMissin
       if ((error as Partial<ErrorWithStatus> | undefined)?.status === 404) return null
       throw error
     })
-  })
+  }, { deferStream: true })
 
   return (
     <Show when={recipe()} keyed fallback={props.onMissing?.()}>

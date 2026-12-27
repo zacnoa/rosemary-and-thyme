@@ -15,19 +15,20 @@ import rosemary_and_thyme.models.responses.InstructionDTO
  */
 @Serializable
 data class PutRecipeRequest(
-    val title: String,
-    val description: String = "",
-    val portions: Short = 1,
-    val difficulty: Short = 1,
-    val sideNote: String = "",
-    val imageIds: Set<String> = emptySet(),
-    val ingredients: Map<String, IngredientDTO> = emptyMap(),
-    val instructions: Map<String, InstructionDTO> = emptyMap(),
-    val ingredientsOrder: List<String> = ingredients.keys.toList(),
-    val instructionsOrder: List<String> = instructions.keys.toList(),
-    val heroImagesOrder: List<String> = emptyList(),
+    override val language: String,
+    override val title: String,
+    override val description: String = "",
+    override val portions: Short = 1,
+    override val difficulty: Short = 1,
+    override val sideNote: String = "",
+    override val imageIds: Set<String> = emptySet(),
+    override val ingredients: Map<String, IngredientDTO> = emptyMap(),
+    override val instructions: Map<String, InstructionDTO> = emptyMap(),
+    override val ingredientsOrder: List<String> = ingredients.keys.toList(),
+    override val instructionsOrder: List<String> = instructions.keys.toList(),
+    override val heroImagesOrder: List<String> = emptyList(),
     val isPrivate: Boolean,
     val version: Long,
-    val cookTime: String,
+    override val cookTime: String,
     val tagIds: Set<String>? = null
-)
+) : RecipeWriteRequest

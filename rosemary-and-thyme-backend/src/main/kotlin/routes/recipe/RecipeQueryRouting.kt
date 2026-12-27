@@ -13,6 +13,7 @@ import rosemary_and_thyme.models.auth.UserSession
 import rosemary_and_thyme.models.exceptions.AuthenticationException
 import rosemary_and_thyme.routes.utils.requireUuidPathParameter
 import rosemary_and_thyme.services.Service
+import rosemary_and_thyme.services.requireLanguage
 import rosemary_and_thyme.services.auth_service.authenticateSession
 import rosemary_and_thyme.services.recipe_service.FilterConditions
 import rosemary_and_thyme.services.recipe_service.IngredientMatchMode
@@ -21,6 +22,7 @@ import rosemary_and_thyme.services.recipe_service.getRecipeById
 import rosemary_and_thyme.services.recipe_service.getRecipeTagGroups
 import rosemary_and_thyme.services.recipe_service.parseRecipeTagIds
 import rosemary_and_thyme.services.recipe_service.searchRecipes
+import rosemary_and_thyme.services.recipe_service.suggestIngredients
 import rosemary_and_thyme.services.s3_service.mediaAccessToken
 
 /**
@@ -28,6 +30,7 @@ import rosemary_and_thyme.services.s3_service.mediaAccessToken
  * Search resolves the session when present. The optional `ownOnly` parameter defaults to
  * `false`. When set to `true`, the route uses the authenticated viewer's ID as the owner
  * filter and returns HTTP 401 if there is no authenticated viewer.
+ * With `likedOnly=true`, search requires a session and returns recipes liked by the viewer.
  * Search accepts up to ten combined `ingredient` and `optionalIngredient` values
  * of up to 100 characters each. Optional matches rank ahead of other eligible recipes.
  * Each parameter is one full name. The optional `ingredientMatch` parameter accepts `all`
@@ -40,6 +43,20 @@ import rosemary_and_thyme.services.s3_service.mediaAccessToken
 fun Route.recipeQueryingRoutes() {
     get("/tags") {
         call.respond(Service.recipeService.getRecipeTagGroups())
+    }
+    get("/ingredients") {
+        val params = call.request.queryParameters
+        val language = params["language"] ?: throw BadRequestException("language is required")
+        val query = params["q"]?.trim().orEmpty()
+        if (query.length !in 3..100 || '\u0000' in query) {
+            throw BadRequestException("q must contain 3 to 100 characters")
+        }
+        val limit = params["limit"]?.let {
+            it.toIntOrNull()?.takeIf { value -> value in 1..5 }
+                ?: throw BadRequestException("limit must be between 1 and 5")
+        } ?: 5
+        requireLanguage(language)
+        call.respond(Service.recipeService.suggestIngredients(query, language, limit))
     }
     get("/search") {
         val params = call.request.queryParameters
@@ -78,6 +95,11 @@ fun Route.recipeQueryingRoutes() {
                 ?: throw BadRequestException("ownOnly must be true or false")
         } ?: false
 
+        val likedOnly = params["likedOnly"]?.let {
+            it.toBooleanStrictOrNull()
+                ?: throw BadRequestException("likedOnly must be true or false")
+        } ?: false
+
         val userPrincipal = call.sessions.get<UserSession>()?.let { session ->
             Service.authService.authenticateSession(session.cookie)
         }
@@ -86,8 +108,16 @@ fun Route.recipeQueryingRoutes() {
             throw AuthenticationException("Sign in to search your own recipes")
         }
 
+        if (likedOnly && userPrincipal == null) {
+            throw AuthenticationException("Sign in to search liked recipes")
+        }
+
+        val language = params["language"]
+        if (language != null) requireLanguage(language)
         val filters = FilterConditions(
+            language = language,
             ownerId = userPrincipal?.id.takeIf { ownOnly },
+            likedOnly = likedOnly,
             difficulty = difficulty,
             ingredients = ingredients,
             ingredientMatch = ingredientMatch,

@@ -1,5 +1,4 @@
 import { createSignal, Errored, Loading, refresh, Show, useContext } from "solid-js"
-import { CreateRecipeContext, newRecipePath } from "../../../recipe-page/createRecipeContext"
 import Button from "../../button"
 import { NotificationContext } from "../../notification-context/notificationContext"
 import NotifyError from "../../notification-context/notifyError"
@@ -43,7 +42,6 @@ export default function DockUser() {
 function DockAccount() {
   const user = useContext(UserContext)
   const { close } = useContext(DockContext)
-  const { start } = useContext(CreateRecipeContext)
   const [pending, setPending] = createSignal<"logout" | "change">()
   const { notify, dismiss } = useContext(NotificationContext)
   let inFlight = false
@@ -99,12 +97,7 @@ function DockAccount() {
             </div>
           </dl>
           <nav aria-label="Account" class={accountLinksLayout}>
-            <a href={newRecipePath} class={dockLinkLayout} onClick={(event) => {
-              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-              event.preventDefault()
-              close()
-              start()
-            }}>New recipe</a>
+            <a href="/recipes/new" class={dockLinkLayout} onClick={close}>New recipe</a>
             <a href="/dashboard" class={dockLinkLayout} onClick={close}>Dashboard</a>
             <a href="/account" class={dockLinkLayout} onClick={close}>My Account</a>
             {privacyLink()}

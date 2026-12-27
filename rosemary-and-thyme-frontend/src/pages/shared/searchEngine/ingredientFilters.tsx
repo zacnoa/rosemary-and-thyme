@@ -1,9 +1,10 @@
+import IngredientAutocomplete from "../ingredientAutocomplete"
 import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js"
 import PlusIcon from "../../../icons/PlusIcon"
 import Button from "../button"
 import { ingredientKey, ingredientLimit, ingredientParameter, type IngredientFilter } from "./useRecipeSearch"
 
-export default function IngredientFilters(props: { ingredients: IngredientFilter[]; resetVersion: number }) {
+export default function IngredientFilters(props: { language?: string; ingredients: IngredientFilter[]; resetVersion: number }) {
   const inputId = createUniqueId()
   const helpId = createUniqueId()
   const [ingredients, setIngredients] = createSignal(() => props.ingredients)
@@ -24,8 +25,8 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
     input.setCustomValidity("")
   })
 
-  function addIngredient() {
-    const value = name().trim()
+  function addIngredient(term = name()) {
+    const value = term.trim()
     if (!value) return
 
     const key = ingredientKey(value)
@@ -49,7 +50,7 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
   }
 
   const ingredientControlsLayout = "grid max-w-xl grid-cols-[auto_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-  const ingredientInputLayout = "col-span-2 min-h-11 min-w-0 rounded-md border border-background/55 bg-transparent px-3 placeholder:text-background/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background sm:col-span-1"
+  const ingredientInputLayout = "w-full min-h-11 min-w-0 rounded-md border border-background/55 bg-transparent px-3 placeholder:text-background/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
   const requirementSelectLayout = "min-h-11 justify-self-start rounded-md border border-background/55 bg-foreground2 px-3 text-sm text-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
   const addIngredientDecoration = "border-background/55 text-background hover:bg-background/10 focus-visible:outline-background! disabled:cursor-default disabled:opacity-55 disabled:hover:bg-transparent"
 
@@ -57,27 +58,20 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
     <div class="min-w-0">
       <label for={inputId} class="mb-1 block">Ingredients</label>
       <div class={ingredientControlsLayout}>
-        <input
-          ref={input}
-          id={inputId}
-          name="ingredientInput"
-          type="text"
-          maxlength={100}
-          placeholder="e.g. olive oil"
-          aria-describedby={helpId}
-          value={name()}
-          onInput={(event) => {
-            event.currentTarget.setCustomValidity("")
-            setName(event.currentTarget.value)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.isComposing && name().trim()) {
-              event.preventDefault()
-              addIngredient()
-            }
-          }}
-          class={ingredientInputLayout}
-        />
+        <div class="col-span-2 min-w-0 sm:col-span-1">
+          <IngredientAutocomplete
+            ref={element => { input = element }}
+            id={inputId}
+            name="ingredientInput"
+            language={props.language}
+            placeholder="e.g. olive oil"
+            helpId={helpId}
+            value={name()}
+            onInput={setName}
+            onSubmit={addIngredient}
+            class={ingredientInputLayout}
+          />
+        </div>
         <select
           name="ingredientRequirement"
           aria-label="Ingredient requirement"
@@ -92,7 +86,7 @@ export default function IngredientFilters(props: { ingredients: IngredientFilter
           class="justify-self-start"
           decoration={addIngredientDecoration}
           disabled={!name().trim()}
-          onClick={addIngredient}
+          onClick={() => addIngredient()}
         >
           <PlusIcon />
           Add

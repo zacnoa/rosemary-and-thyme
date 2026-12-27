@@ -1,4 +1,4 @@
-import { createSignal, flush, Match, onSettled, Show, Switch, useContext } from "solid-js"
+import { createSignal, flush, Match, Show, Switch, useContext } from "solid-js"
 import Button from "../shared/button"
 import { NotificationContext } from "../shared/notification-context/notificationContext"
 import { AuthCredentialsForm, AuthNewPasswordForm, AuthResetRequestForm, AuthVerificationForm } from "./authForms"
@@ -6,7 +6,6 @@ import styles from "./authPage.module.css"
 import { authSecondaryButtonDecoration } from "./styles/authFormStyles"
 import { submitAuth, type AuthRequest } from "./submitAuth"
 
-const verificationStorageKey = "rosemary-and-thyme:email-verification"
 type AuthOperation = "submit" | "resend" | "google"
 type AuthMode = "login" | "register" | "verify" | "forgot"
 
@@ -20,7 +19,6 @@ const authHeadings = {
 
 /**
  * Coordinates sign-in, registration, email verification, and password reset forms.
- * Stores the verification challenge in session storage so it can survive a reload.
  *
  * @param props.initialMode - Opens registration for the cookbook sign-up link.
  * @param props.resetToken - Token supplied by the reset route. An empty string shows a missing-token message.
@@ -30,7 +28,6 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
   const [mode, setMode] = createSignal<AuthMode>(() => props.initialMode ?? "login")
   const screen = () => props.resetToken === undefined ? mode() : "reset"
   const [email, setEmail] = createSignal("")
-  const [verification, setVerification] = createSignal<{ id: string; email: string }>()
   const [pending, setPending] = createSignal<AuthOperation>()
   const [error, setError] = createSignal("")
   const [status, setStatus] = createSignal("")
@@ -39,20 +36,6 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
 
   const linkStyle = "inline-flex min-h-11 items-center rounded-sm text-lg font-semibold text-light-orange underline decoration-light-orange/60 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 md:text-xl"
 
-  onSettled(() => {
-    if (props.resetToken !== undefined) return
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(verificationStorageKey) ?? "null")
-      if (typeof saved?.id === "string" && typeof saved.email === "string") {
-        setVerification({ id: saved.id, email: saved.email })
-        setEmail(saved.email)
-        setMode("verify")
-      }
-    } catch {
-      // The verification challenge can still be used in the active page.
-    }
-  })
-
   function changeMode(next: AuthMode) {
     setMode(next)
     setError("")
@@ -60,16 +43,6 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
     setStatus("")
     flush()
     heading.focus()
-  }
-
-  function rememberVerification(next?: { id: string; email: string }) {
-    setVerification(next)
-    try {
-      if (next) sessionStorage.setItem(verificationStorageKey, JSON.stringify(next))
-      else sessionStorage.removeItem(verificationStorageKey)
-    } catch {
-      // The current page also holds the challenge in memory.
-    }
   }
 
   async function send(request: AuthRequest, operation: AuthOperation = "submit") {
@@ -87,22 +60,22 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
           notify({ message: result.message, severity: "error" })
           break
         case "signed-in":
-          rememberVerification()
-          if (request.kind === "password-reset/confirm") window.location.replace("/recipes")
-          else window.location.assign("/recipes")
+          window.location.assign("/recipes")
+          break
+        case "password-reset":
+          window.location.replace("/auth")
           break
         case "google-redirect":
           window.location.assign(result.url)
           break
         case "verification":
-          if (request.kind !== "register") break
-          rememberVerification({ id: result.verificationId, email: request.email })
+          if (request.kind !== "register" && request.kind !== "login") break
           setEmail(request.email)
           changeMode("verify")
-          if (!result.emailSent) notify({ message: "We couldn’t send your code. Request a new one below.", severity: "error" })
+          if (result.emailSent === false) notify({ message: "We couldn’t send your code. Request a new one below.", severity: "error" })
           break
         case "resent":
-          setStatus("A new code is on its way. Use the latest email.")
+          setStatus("Check your inbox and use the latest code.")
           break
         case "reset-requested":
           setStatus("If an account exists for that email address, we’ll send a reset link.")
@@ -117,13 +90,11 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
   }
 
   function submitCode(code: string) {
-    const challenge = verification()
-    if (challenge) void send({ kind: "verify-email", verificationId: challenge.id, code })
+    void send({ kind: "verify-email", email: email(), code })
   }
 
   function resendCode() {
-    const challenge = verification()
-    if (challenge) void send({ kind: "verify-email/resend", verificationId: challenge.id }, "resend")
+    void send({ kind: "verify-email/resend", email: email() }, "resend")
   }
 
   function submitNewPassword(newPassword: string) {
@@ -152,7 +123,7 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
           </h1>
           <p class="mt-2 mb-7 text-foreground3 wrap-anywhere">
             <Switch>
-              <Match when={screen() === "verify"}>Use the six-digit code for <strong class="text-foreground2">{verification()?.email}</strong>.</Match>
+              <Match when={screen() === "verify"}>Use the six-digit code for <strong class="text-foreground2">{email()}</strong>.</Match>
               <Match when={screen() === "login"}>Open your personal recipe collection.</Match>
               <Match when={screen() === "register"}>Start your own recipe collection.</Match>
               <Match when={screen() === "forgot"}>Enter your account email to request a reset link.</Match>
@@ -246,14 +217,14 @@ export default function AuthPage(props: { resetToken?: string; initialMode?: "re
               </Match>
             </Switch>
           </div>
-          <Show when={verification() && screen() !== "forgot" && screen() !== "reset"}>
+          <Show when={screen() === "verify"}>
             <Button
               decoration={authSecondaryButtonDecoration}
               class="-ml-2 text-sm"
-              onClick={() => changeMode(mode() === "verify" ? "login" : "verify")}
+              onClick={() => changeMode("login")}
               disabled={Boolean(pending())}
             >
-              {mode() === "verify" ? "Back to sign in" : "Resume email verification"}
+              Back to sign in
             </Button>
           </Show>
         </div>

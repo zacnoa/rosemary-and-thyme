@@ -6,15 +6,16 @@ export type AuthRequest =
   | { kind: "login"; email: string; password: string }
   | { kind: "google" }
   | { kind: "register"; email: string; password: string; username: string }
-  | { kind: "verify-email"; verificationId: string; code: string }
-  | { kind: "verify-email/resend"; verificationId: string }
+  | { kind: "verify-email"; email: string; code: string }
+  | { kind: "verify-email/resend"; email: string }
   | { kind: "password-reset/request"; email: string }
   | { kind: "password-reset/confirm"; token: string; newPassword: string }
 
 type AuthResult =
   | { kind: "signed-in" }
+  | { kind: "password-reset" }
   | { kind: "google-redirect"; url: string }
-  | { kind: "verification"; verificationId: string; emailSent: boolean }
+  | { kind: "verification"; emailSent?: boolean }
   | { kind: "resent" }
   | { kind: "reset-requested" }
   | { kind: "error"; message: string }
@@ -63,7 +64,7 @@ export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
         return { kind: "error", message: "Check your email address and password, then try again." }
       }
       if (kind === "login" && response.status === 403) {
-        return { kind: "error", message: "Verify your email address before signing in." }
+        return { kind: "verification" }
       }
       if (kind === "register" && response.status === 409) {
         return { kind: "error", message: "That username or email address is already in use." }
@@ -78,15 +79,16 @@ export async function submitAuth(request: AuthRequest): Promise<AuthResult> {
     }
 
     if (kind === "register") {
-      const result = await response.json() as { verificationId?: unknown; emailSent?: unknown }
-      if (typeof result.verificationId !== "string" || typeof result.emailSent !== "boolean") {
+      const result = await response.json() as { emailSent?: unknown }
+      if (typeof result.emailSent !== "boolean") {
         return genericError
       }
-      return { kind: "verification", verificationId: result.verificationId, emailSent: result.emailSent }
+      return { kind: "verification", emailSent: result.emailSent }
     }
     if (kind === "verify-email/resend") return { kind: "resent" }
     if (kind === "password-reset/request") return { kind: "reset-requested" }
 
+    if (kind === "password-reset/confirm") return { kind: "password-reset" }
     const cookies = response.headers.getSetCookie()
     if (cookies.length === 0) return genericError
     for (const sessionCookie of cookies) event.response.headers.append("set-cookie", sessionCookie)

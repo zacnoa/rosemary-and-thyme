@@ -34,7 +34,7 @@ export default defineConfig({
     }),
     // `httpMethods` also scans route modules for GET/POST/... exports (API
     // routes); handler modules never enter the client bundle.
-    fileRoutes({types: true }),
+    fileRoutes({ types: true, httpMethods: true }),
   ],
   server: {
     port: 3000,

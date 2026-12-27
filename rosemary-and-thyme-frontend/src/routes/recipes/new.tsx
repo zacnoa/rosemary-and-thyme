@@ -10,9 +10,9 @@ export default function NewRecipeRoute() {
     <>
       <Title>New recipe | Rosemary &amp; Thyme</Title>
       <Errored fallback={(error, reset) => <RouteError error={error()} reset={reset} />}>
-        <Loading fallback={<main class="px-4 py-8"><p role="status">Creating your recipe…</p></main>}>
+        <Loading fallback={<main class="px-4 py-8"><p role="status">Loading…</p></main>}>
           <UserProvider>
-            <RequireUser>{() => <NewRecipePage />}</RequireUser>
+            <RequireUser>{user => <NewRecipePage user={user} />}</RequireUser>
           </UserProvider>
         </Loading>
       </Errored>

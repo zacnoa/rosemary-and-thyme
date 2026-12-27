@@ -21,7 +21,7 @@ suspend fun EmailService.sendPasswordResetEmail(delivery: PasswordResetDelivery)
         .from(Service.emailSender)
         .to(delivery.email)
         .subject("Reset your password")
-        .text("Reset your password by opening this link:\n$link\n\nThis link expires in one hour.")
+        .text("Reset your password by opening this link:\n$link\n\nThis link expires in 30 minutes.")
         .build()
 
     withContext(Dispatchers.IO) {

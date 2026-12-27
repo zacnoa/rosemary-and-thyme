@@ -21,7 +21,9 @@ fun Application.configureS3Client(): S3Client {
     
     val client= S3Client{
         region="auto"
-        endpointUrl= Url.parse("https://$accountId.r2.cloudflarestorage.com")
+        endpointUrl = Url.parse(
+            clientConfig.propertyOrNull("endpoint")?.getString() ?: "https://$accountId.r2.cloudflarestorage.com"
+        )
         credentialsProvider= StaticCredentialsProvider(
             Credentials(
                 accessKeyId = accessKeyId,

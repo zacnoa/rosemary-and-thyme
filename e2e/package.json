@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bash run.sh",
+    "test:running": "node --test --test-concurrency=1 *.test.js"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1",
+    "playwright": "1.66.1"
+  }
+}

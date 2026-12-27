@@ -15,6 +15,7 @@ data class RecipeDTO(
     val id: String,
     val userId: String,
     val userName: String,
+    val language: String,
     val title: String,
     val description: String,
     val likes: Int,
@@ -36,7 +37,6 @@ data class RecipeDTO(
     val isPrivate: Boolean,
     val version: Long,
     val likedByViewer: Boolean,
-    val isDraft: Boolean,
     val tags: List<RecipeTag>
 )
 

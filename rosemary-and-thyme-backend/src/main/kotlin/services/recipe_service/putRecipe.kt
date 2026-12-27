@@ -2,18 +2,17 @@ package rosemary_and_thyme.services.recipe_service
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jooq.JSONB
 import org.jooq.impl.DSL
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
 import rosemary_and_thyme.models.exceptions.BadRecipeFormat
 import rosemary_and_thyme.models.exceptions.RecipeImageUploadException
 import rosemary_and_thyme.models.exceptions.RecipeVersionConflict
 import rosemary_and_thyme.models.exceptions.ResourceNotFoundException
-import rosemary_and_thyme.models.responses.RecipeContentDTO
 import rosemary_and_thyme.models.requests.PutRecipeRequest
 import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
 import rosemary_and_thyme.services.Service
+import rosemary_and_thyme.services.requireLanguage
 import rosemary_and_thyme.services.s3_service.verifyUploadedRecipeImages
 import java.util.UUID
 
@@ -36,6 +35,7 @@ suspend fun RecipeService.putRecipe(
     userPrincipal: UserPrincipal,
     recipeId: UUID
 ): Long {
+    requireLanguage(request.language)
     val errorMessages = validateRecipe(request)
     if (errorMessages.isNotEmpty()) {
         throw BadRecipeFormat(message = errorMessages.joinToString(separator = "\n"))
@@ -56,7 +56,7 @@ suspend fun RecipeService.putRecipe(
         if (previousVersion != request.version) {
             throw RecipeVersionConflict("The recipe was modified. Reload it before saving again.")
         }
-        Service.dsl.requireActiveRecipeImageIds(recipeId, request.imageIds)
+        Service.dsl.requireActiveRecipeImageIds(userPrincipal.id, recipeId, request.imageIds)
     }
 
     Service.s3Service.verifyUploadedRecipeImages(
@@ -65,23 +65,13 @@ suspend fun RecipeService.putRecipe(
         imageIds = request.imageIds
     )
 
-    val content = RecipeContentDTO(
-        imageIds = request.imageIds,
-        ingredients = request.ingredients,
-        instructions = request.instructions,
-        ingredientsOrder = request.ingredientsOrder,
-        instructionsOrder = request.instructionsOrder,
-        heroImagesOrder = request.heroImagesOrder
-    )
-
-    val contentJson = JSONB.jsonb(
-        serializeRecipeContent(content)
-    )
+    val contentJson = recipeJson(request)
 
     return withContext(Dispatchers.IO) {
         Service.dsl.transactionResult { configuration ->
             val tx = DSL.using(configuration)
             val newVersion = tx.update(RECIPES)
+                .set(RECIPES.LANGUAGE, request.language)
                 .set(RECIPES.TITLE, request.title)
                 .set(RECIPES.DESCRIPTION, request.description)
                 .set(RECIPES.SIDE_NOTES, request.sideNote)
@@ -99,7 +89,7 @@ suspend fun RecipeService.putRecipe(
                 ?: throw RecipeVersionConflict(
                     "The recipe changed or is no longer available. Reload it before saving again."
                 )
-            tx.requireActiveRecipeImageIds(recipeId, request.imageIds)
+            tx.acceptRecipeUploads(userPrincipal.id, recipeId, request.imageIds)
             tagIds?.let { tx.replaceRecipeTags(recipeId, it) }
             newVersion
         }

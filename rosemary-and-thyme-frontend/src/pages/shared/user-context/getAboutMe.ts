@@ -1,3 +1,4 @@
+import { browserLanguage, getLanguages } from "../languages"
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
 import { createHttpError } from "../error-page/createHttpError";
@@ -5,6 +6,8 @@ import { createHttpError } from "../error-page/createHttpError";
 
 export interface User {
   id: string,
+  preferredLanguage?: string | null,
+  browserLanguage: string,
   username: string,
   email: string,
   deletionScheduledFor: string | null
@@ -31,7 +34,8 @@ async function requestAboutMe(): Promise<UserResult> {
   }
 
   const user = (await response.json()) as User
-  return { ok: true, user }
+  const header = getRequestEvent()?.request.headers.get("accept-language") ?? ""
+  return { ok: true, user: { ...user, browserLanguage: browserLanguage(header, await getLanguages().catch(() => [])) } }
 
 }
 

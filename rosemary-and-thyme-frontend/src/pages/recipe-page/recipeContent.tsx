@@ -31,7 +31,7 @@ export default function RecipeContent() {
   const [liked, setLiked] = createSignal(() => recipe.likedByViewer)
   const [reactionPending, setReactionPending] = createSignal(false)
   /** Checks whether the signed-in viewer can record a preparation. */
-  const canMarkMade = () => Boolean(user()) && !recipe.isDraft
+  const canMarkMade = () => Boolean(user())
   /** Checks whether the viewer can toggle a like on another user's public recipe. */
   const canLike = () => canMarkMade() && !recipe.isPrivate && user()?.id !== recipe.userId
   let reactionInFlight = false
@@ -109,7 +109,7 @@ export default function RecipeContent() {
               liked={liked()}
               pending={reactionPending()}
               toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
-              markMade={(user() === null && !recipe.isDraft) || canMarkMade() ? () => updateReaction("made") : undefined}
+              markMade={user() === null || canMarkMade() ? () => updateReaction("made") : undefined}
             />
           }
           authorName={recipe.userName}

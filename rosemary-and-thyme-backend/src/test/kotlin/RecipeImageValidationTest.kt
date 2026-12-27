@@ -38,7 +38,8 @@ class RecipeImageValidationTest {
 
     private fun requestBody(heroImageId: String): String = """
         {
-            "title": "Lasagna",
+            "id": "20000000-0000-4000-8000-000000000001",
+            "language":"en", "title": "Lasagna",
             "description": "",
             "portions": 4,
             "difficulty": 2,

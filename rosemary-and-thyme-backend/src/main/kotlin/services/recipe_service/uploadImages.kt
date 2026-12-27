@@ -3,6 +3,7 @@ package rosemary_and_thyme.services.recipe_service
 import io.ktor.server.plugins.BadRequestException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jooq.impl.DSL
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
 import rosemary_and_thyme.models.exceptions.ResourceNotFoundException
 import rosemary_and_thyme.models.responses.ImageUploadResponse
@@ -28,8 +29,8 @@ private const val MAX_RECIPE_IMAGES = 20
  * @param imageSizes exact file sizes in bytes for images not yet in R2
  * @return presigned PUT grants for image identifiers whose R2 objects do not exist
  * @throws BadRequestException if the final image set exceeds the limit, the IDs are invalid,
- * do not match a draft's images, or an upload size is missing or invalid
- * @throws ResourceNotFoundException if the recipe does not exist or belongs to another user
+ * or an upload size is missing or invalid
+ * @throws ResourceNotFoundException if the recipe belongs to another user
  */
 suspend fun RecipeService.uploadImages(
     recipeId: UUID,
@@ -44,27 +45,15 @@ suspend fun RecipeService.uploadImages(
         throw BadRequestException("Every image id must be a valid UUID")
     }
 
-    val recipeRecord = withContext(Dispatchers.IO) {
-        val recipe = Service.dsl.select(RECIPES.CONTENT, RECIPES.IS_DRAFT)
+    withContext(Dispatchers.IO) {
+        val owner = Service.dsl.select(RECIPES.USER_ID)
             .from(RECIPES)
             .where(RECIPES.ID.eq(recipeId))
-            .and(RECIPES.USER_ID.eq(userPrincipal.id))
-            .fetchOne()
-            ?: throw ResourceNotFoundException("Recipe with that id does not exist")
-        Service.dsl.requireActiveRecipeImageIds(recipeId, imageIds)
-        recipe
-    }
-
-    val existingImageIds = deserializeRecipeContent(
-        checkNotNull(recipeRecord.get(RECIPES.CONTENT)).data()
-    ).imageIds
-
-    if (recipeRecord.get(RECIPES.IS_DRAFT) == true) {
-        if (imageIds != existingImageIds) {
-            throw BadRequestException(
-                "Image ids must match the images declared by the recipe draft"
-            )
+            .fetchOne(RECIPES.USER_ID)
+        if (owner != null && owner != userPrincipal.id) {
+            throw ResourceNotFoundException("Recipe with that id does not exist")
         }
+        Service.dsl.requireActiveRecipeImageIds(userPrincipal.id, recipeId, imageIds)
     }
 
     val uploaded = Service.s3Service.findUploadedRecipeImages(recipeId, userPrincipal.id, imageIds)
@@ -95,7 +84,9 @@ suspend fun RecipeService.uploadImages(
     }
 
     withContext(Dispatchers.IO) {
-        Service.dsl.requireActiveRecipeImageIds(recipeId, imageIds)
+        Service.dsl.transaction { configuration ->
+            DSL.using(configuration).trackRecipeUploads(userPrincipal.id, recipeId, imageIds)
+        }
     }
     return grants
 }

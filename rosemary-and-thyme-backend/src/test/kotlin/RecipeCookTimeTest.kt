@@ -10,7 +10,7 @@ import kotlin.test.assertFailsWith
 
 class RecipeCookTimeTest {
     private val recipeFields = """
-        "title": "Lasagna",
+        "language":"en", "title": "Lasagna",
         "description": "",
         "portions": 4,
         "difficulty": 2,
@@ -25,7 +25,7 @@ class RecipeCookTimeTest {
 
     @Test
     fun `create and update accept cook time as text`() {
-        val create = Json.decodeFromString<PostRecipeRequest>("""{$recipeFields, "cookTime": "2h 30m"}""")
+        val create = Json.decodeFromString<PostRecipeRequest>("""{"id":"20000000-0000-4000-8000-000000000001",$recipeFields, "cookTime": "2h 30m"}""")
         val update = Json.decodeFromString<PutRecipeRequest>(
             """{$recipeFields, "cookTime": "2h 30m", "isPrivate": false, "version": 1}"""
         )
@@ -37,7 +37,7 @@ class RecipeCookTimeTest {
     @Test
     fun `create and update require cook time`() {
         assertFailsWith<SerializationException> {
-            Json.decodeFromString<PostRecipeRequest>("{$recipeFields}")
+            Json.decodeFromString<PostRecipeRequest>("""{"id":"20000000-0000-4000-8000-000000000001",$recipeFields}""")
         }
         assertFailsWith<SerializationException> {
             Json.decodeFromString<PutRecipeRequest>("""{$recipeFields, "isPrivate": false, "version": 1}""")

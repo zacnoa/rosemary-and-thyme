@@ -44,12 +44,7 @@ export async function putRecipe(id: string, content: RecipeSaveContent, version:
   return recipeRequest<{ version: number }>(`/recipe/${encodeURIComponent(id)}`, "PUT", { ...content, version })
 }
 
-/** Allocates a draft that the signed-in user can open in the recipe editor. */
-export async function createRecipeDraft() {
+export async function postRecipe(id: string, content: RecipeSaveContent) {
   "use server"
-
-  return recipeRequest<{ recipeId: string }>("/recipe", "POST", {
-    title: "Untitled recipe",
-    cookTime: "0",
-  })
+  return recipeRequest<{ recipeId: string; version: number }>("/recipe", "POST", { ...content, id })
 }

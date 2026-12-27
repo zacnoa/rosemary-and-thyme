@@ -1,5 +1,10 @@
 package rosemary_and_thyme.services.recipe_service
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import rosemary_and_thyme.services.RecipeService
+import rosemary_and_thyme.services.Service
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
 
@@ -9,50 +14,57 @@ enum class IngredientMatchMode(val parameter: String, internal val operator: Str
     ANY("any", " | "),
 }
 
-private const val FUZZY_MATCH_LIMIT = 3
-private const val MAX_FUZZY_DISTANCE = 0.6
+@Serializable
+data class IngredientSuggestion(val name: String)
 
-/**
- * Resolves all [terms] in one database call, returning one group per distinct normalized input.
- * The batch query groups duplicate normalized inputs and uses their first position to associate
- * candidates with the correct input. Exact catalog matches skip fuzzy lookup. Other groups
- * keep the original name and up to three candidates within trigram distance 0.6. Keeping the
- * original name lets a recipe match before its ingredients appear in the suggestion catalog.
- */
-internal fun DSLContext.resolveIngredientGroups(terms: List<String>): Map<String, List<String>> {
+/** Rank exact and prefix matches before approximate spelling matches. */
+suspend fun RecipeService.suggestIngredients(query: String, language: String, limit: Int) =
+    withContext(Dispatchers.IO) {
+        Service.dsl.fetch(
+            """
+            WITH input AS (SELECT public.normalize_ingredient_name({0}) AS term)
+            SELECT name FROM input
+            CROSS JOIN LATERAL (
+                SELECT name, name <-> term AS distance FROM public.ingredients
+                WHERE language = {1} AND length(term) >= 3 AND starts_with(name, term)
+                UNION
+                (SELECT name, name <-> term AS distance FROM public.ingredients
+                 WHERE language = {1} AND length(term) >= 4 AND length(name) >= 4
+                 ORDER BY distance, name LIMIT {2})
+            ) candidates
+            WHERE starts_with(name, term) OR distance <= 0.6
+            ORDER BY name = term DESC, starts_with(name, term) DESC, distance, name
+            LIMIT {2}
+            """.trimIndent(),
+            DSL.`val`(query), DSL.`val`(language), DSL.`val`(limit)
+        ).map { IngredientSuggestion(checkNotNull(it.get("name", String::class.java))) }
+    }
+
+/** Keep free text searchable. Only unknown names need a nearest-neighbour lookup. */
+internal fun DSLContext.resolveIngredientGroups(terms: List<String>, language: String?): Map<String, List<String>> {
     if (terms.isEmpty()) return emptyMap()
-
     return fetch(
         """
         WITH inputs AS (
-            SELECT normalized.term, min(input.ordinal) AS input_id, array_agg(DISTINCT input.name) AS names
-            FROM unnest(CAST({0} AS text[])) WITH ORDINALITY AS input(name, ordinal)
-            CROSS JOIN LATERAL (SELECT public.normalize_ingredient_name(input.name) AS term) AS normalized
-            WHERE normalized.term <> ''
-            GROUP BY normalized.term
+            SELECT DISTINCT raw, public.normalize_ingredient_name(raw) AS term
+            FROM unnest(CAST({0} AS text[])) AS names(raw)
         )
-        SELECT inputs.input_id, inputs.names, inputs.term, candidate.name AS match
-        FROM inputs
-        LEFT JOIN public.ingredient_suggestions AS exact ON exact.name = inputs.term
-        LEFT JOIN LATERAL (
-            SELECT suggestions.name, suggestions.name <-> inputs.term AS distance
-            FROM public.ingredient_suggestions AS suggestions
-            WHERE exact.name IS NULL
-            ORDER BY suggestions.name <-> inputs.term
-            LIMIT {1}
-        ) AS candidate ON candidate.distance <= {2}
-        ORDER BY inputs.input_id, candidate.distance, candidate.name
+        SELECT raw, term, CASE WHEN length(term) >= 4 AND NOT EXISTS (
+            SELECT FROM public.ingredients WHERE name = term AND ({1}::text IS NULL OR language = {1})
+        ) THEN (
+            SELECT name FROM public.ingredients
+            WHERE ({1}::text IS NULL OR language = {1}) AND length(name) >= 4
+              AND name <-> term <= 0.6
+            ORDER BY name <-> term, name LIMIT 1
+        ) END AS candidate
+        FROM inputs WHERE term <> ''
         """.trimIndent(),
-        DSL.`val`(terms.toTypedArray()),
-        DSL.`val`(FUZZY_MATCH_LIMIT),
-        DSL.`val`(MAX_FUZZY_DISTANCE)
-    ).groupBy { it.get("input_id", Long::class.javaObjectType) }
-        .values.flatMap { rows ->
-            val first = rows.first()
-            val group = listOf(checkNotNull(first.get("term", String::class.java))) +
-                rows.mapNotNull { it.get("match", String::class.java) }
-            checkNotNull(first.get("names", Array<String>::class.java)).map { it to group }
-        }.toMap()
+        DSL.`val`(terms.toTypedArray()), DSL.`val`(language, String::class.java)
+    ).associate { row ->
+        checkNotNull(row.get("raw", String::class.java)) to listOfNotNull(
+            row.get("term", String::class.java), row.get("candidate", String::class.java)
+        )
+    }
 }
 
 /**

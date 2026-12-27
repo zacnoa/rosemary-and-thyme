@@ -1,83 +1,10 @@
 package rosemary_and_thyme.services.recipe_service
 
-import rosemary_and_thyme.models.responses.IngredientDTO
-import rosemary_and_thyme.models.responses.InstructionDTO
-import rosemary_and_thyme.models.requests.PostRecipeRequest
-import rosemary_and_thyme.models.requests.PutRecipeRequest
+import rosemary_and_thyme.models.requests.RecipeWriteRequest
 import rosemary_and_thyme.services.RecipeService
 import java.util.UUID
 
-/**
- * Validates recipe data received by the create workflow.
- *
- * @param request recipe data to validate
- * @return validation messages, or an empty list when the recipe is valid
- */
-fun RecipeService.validateRecipe(request: PostRecipeRequest): List<String> =
-    validateRecipeData(
-        title = request.title,
-        description = request.description,
-        portions = request.portions,
-        difficulty = request.difficulty,
-        cookTime = request.cookTime,
-        imageIds = request.imageIds,
-        ingredients = request.ingredients,
-        instructions = request.instructions,
-        ingredientsOrder = request.ingredientsOrder,
-        instructionsOrder = request.instructionsOrder,
-        heroImagesOrder = request.heroImagesOrder
-    )
-
-/**
- * Validates recipe data received by the update workflow.
- *
- * @param request replacement recipe data to validate
- * @return validation messages, or an empty list when the request is valid
- */
-fun RecipeService.validateRecipe(request: PutRecipeRequest): List<String> =
-    validateRecipeData(
-        title = request.title,
-        description = request.description,
-        portions = request.portions,
-        difficulty = request.difficulty,
-        cookTime = request.cookTime,
-        imageIds = request.imageIds,
-        ingredients = request.ingredients,
-        instructions = request.instructions,
-        ingredientsOrder = request.ingredientsOrder,
-        instructionsOrder = request.instructionsOrder,
-        heroImagesOrder = request.heroImagesOrder
-    )
-
-/**
- * Applies validation rules shared by recipe create and update operations.
- *
- * @param title recipe title
- * @param description recipe description
- * @param portions number of servings
- * @param difficulty difficulty value to validate
- * @param cookTime cooking-duration text
- * @param imageIds identifiers of images associated with the recipe
- * @param ingredients ingredients keyed by their identifiers
- * @param instructions instructions keyed by their identifiers
- * @param ingredientsOrder ordered ingredient identifiers
- * @param instructionsOrder ordered instruction identifiers
- * @param heroImagesOrder ordered identifiers of images displayed as recipe heroes
- * @return all validation messages produced for the supplied data
- */
-private fun validateRecipeData(
-    title: String,
-    description: String,
-    portions: Short,
-    difficulty: Short,
-    cookTime: String,
-    imageIds: Set<String>,
-    ingredients: Map<String, IngredientDTO>,
-    instructions: Map<String, InstructionDTO>,
-    ingredientsOrder: List<String>,
-    instructionsOrder: List<String>,
-    heroImagesOrder: List<String>
-): List<String> {
+fun RecipeService.validateRecipe(request: RecipeWriteRequest): List<String> = with(request) {
     val messages = mutableListOf<String>()
     val instructionImageIds = instructions.values.flatMapTo(mutableSetOf()) { instruction -> instruction.images }
 
@@ -181,7 +108,7 @@ private fun validateRecipeData(
         messages.add("An image cannot appear in both the recipe gallery and an instruction")
     }
 
-    return messages
+    messages
 }
 
 private fun Iterable<String>.containsInvalidUuid(): Boolean =

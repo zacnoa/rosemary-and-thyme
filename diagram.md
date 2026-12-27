@@ -30,18 +30,18 @@ flowchart TB
     Client --> User
 
     subgraph Auth[Auth — /auth]
-        A1["POST /register<br/>Returns: 200 OK, verificationId and emailSent"]
+        A1["POST /register<br/>Returns: 200 OK, emailSent"]
         A2["POST /verify-email<br/>Returns: 200 OK, session cookie"]
         A3["POST /verify-email/resend<br/>Returns: 200 OK, no body"]
         A4["POST /login<br/>Returns: 200 OK, message and session cookie"]
         A5["GET /google<br/>Returns: 302 Found, redirect to /oidc/google/login"]
         A6["POST /password-reset/request<br/>Returns: 200 OK, generic confirmation message"]
-        A7["POST /password-reset/confirm<br/>Returns: 200 OK, session cookie"]
+        A7["POST /password-reset/confirm<br/>Returns: 200 OK, sessions revoked"]
         A8["POST /logout<br/>Returns: 200 OK, message and cleared current session cookie"]
     end
 
     subgraph Recipe[Recipe — /recipe]
-        R1["POST /<br/>Returns: 201 Created, recipeId of draft"]
+        R1["POST /<br/>Returns: 201 Created, recipeId and version"]
         R2["GET /{id}<br/>Returns: 200 OK, RecipeDTO"]
         R3["POST /{id}/images/presign<br/>Returns: 200 OK, array of upload grants"]
         R4["PUT /{id}<br/>Returns: 200 OK, new version"]
@@ -51,7 +51,6 @@ flowchart TB
         R8["POST /{id}/made<br/>Returns: 200 OK, message"]
         R9["DELETE /{id}<br/>Returns: 204 No Content"]
         R10["PATCH /{id}/private<br/>Returns: 200 OK, message"]
-        R11["POST /{id}/complete<br/>Returns: 204 No Content"]
     end
 
     subgraph User[User — /user]
@@ -89,7 +88,6 @@ classDiagram
         +String[] instructionsOrder
         +String[] heroImagesOrder
         +boolean isPrivate
-        +boolean isDraft
         +number version
     }
 
@@ -114,7 +112,6 @@ classDiagram
         +List~String~ instructionsOrder
         +List~String~ heroImagesOrder
         +Boolean isPrivate
-        +Boolean isDraft
         +Long version
     }
 

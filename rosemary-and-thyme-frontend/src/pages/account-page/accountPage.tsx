@@ -2,7 +2,8 @@ import { createSignal, onCleanup, Show, useContext } from "solid-js"
 import Button from "../shared/button"
 import { NotificationContext } from "../shared/notification-context/notificationContext"
 import type { User } from "../shared/user-context/getAboutMe"
-import { updateAccount, type AccountAction } from "./updateAccount"
+import LanguagePicker from "../shared/languagePicker"
+import { updateLanguage, updateAccount, type AccountAction } from "./updateAccount"
 
 const actionMessages = {
   password: { success: "Check your email for a link to set a new password.", error: "Couldn’t send the email. Try again." },
@@ -94,6 +95,7 @@ function AccountSettings(props: { account: User }) {
           <dd>{props.account.email}</dd>
         </div>
       </dl>
+      <LanguageSetting account={props.account} />
 
       <section aria-labelledby="account-password" class={sectionLayout}>
         <h2 id="account-password" class="text-xl font-semibold">Change password</h2>
@@ -146,5 +148,39 @@ function AccountSettings(props: { account: User }) {
         </div>
       </dialog>
     </>
+  )
+}
+
+function LanguageSetting(props: { account: User }) {
+  const [language, setLanguage] = createSignal(() => props.account.preferredLanguage ?? "")
+  const [saving, setSaving] = createSignal(false)
+  const { notify } = useContext(NotificationContext)
+
+  async function save(next: string) {
+    const previous = language()
+    setLanguage(next)
+    setSaving(true)
+    try {
+      if (!await updateLanguage(next || null)) throw new Error()
+      notify({ message: "Language saved.", severity: "info", miliseconds: 3000 })
+    } catch {
+      setLanguage(previous)
+      notify({ message: "Could not save your language.", severity: "error" })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <label class="grid gap-2">
+      Preferred content language
+      <LanguagePicker
+        class="min-h-11 w-full rounded-md border border-foreground/50 bg-background px-3"
+        value={language()}
+        emptyLabel={`Automatic (${props.account.browserLanguage})`}
+        disabled={saving()}
+        onChange={save}
+      />
+    </label>
   )
 }

@@ -1,6 +1,10 @@
 package rosemary_and_thyme.routes.user
 
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.request.receive
+import io.ktor.server.routing.patch
+import rosemary_and_thyme.services.LanguagePreference
+import rosemary_and_thyme.services.updateLanguage
 import io.ktor.server.auth.principal
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -18,6 +22,12 @@ import rosemary_and_thyme.services.user_service.cancelUserDelete
 /** Registers authenticated account-management routes under `/user`. */
 fun Route.userRoutes() {
     route("/user") {
+        patch("/language") {
+            val user = checkNotNull(call.principal<UserPrincipal>())
+            val request = call.receive<LanguagePreference>()
+            Service.userService.updateLanguage(user.id, request.language)
+            call.respond(HttpStatusCode.NoContent)
+        }
         // Requests a reset for the authenticated account; the client cannot override the email.
         post("/password-reset/request") {
             val principal = checkNotNull(call.principal<UserPrincipal>())

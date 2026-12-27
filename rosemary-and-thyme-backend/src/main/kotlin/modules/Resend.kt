@@ -10,5 +10,7 @@ import io.ktor.server.application.Application
  */
 fun Application.configureResendClient(): Resend {
     val resendConfig = environment.config.config("resend")
-    return Resend(resendConfig.property("apiKey").getString())
+    val apiKey = resendConfig.property("apiKey").getString()
+    val baseUrl = resendConfig.propertyOrNull("baseUrl")?.getString() ?: return Resend(apiKey)
+    return Resend.builder().apiKey(apiKey).baseUrl(baseUrl).build()
 }

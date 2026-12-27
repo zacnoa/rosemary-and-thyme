@@ -18,6 +18,7 @@ data class RecipeFeedItem(
     val userId: String,
     val username: String,
     @SerialName("public") val isPublic: Boolean,
+    val language: String,
     val title: String,
     val likes: Int,
     val likedByViewer: Boolean,

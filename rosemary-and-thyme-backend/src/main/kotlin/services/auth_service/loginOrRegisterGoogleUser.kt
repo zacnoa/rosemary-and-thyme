@@ -88,7 +88,7 @@ private fun normalizeGoogleEmail(email: String): String =
         ?: throw AuthenticationException("Google did not provide a valid email")
 
 private fun DSLContext.findGoogleUser(subject: String): UserPrincipal? =
-    select(USERS.ID, USERS.EMAIL, USERS.USERNAME)
+    select(USERS.ID, USERS.EMAIL, USERS.USERNAME, USERS.PREFERRED_LANGUAGE)
         .from(OAUTH_IDENTITIES)
         .join(USERS).on(USERS.ID.eq(OAUTH_IDENTITIES.USER_ID))
         .where(OAUTH_IDENTITIES.PROVIDER.eq(GOOGLE_PROVIDER))

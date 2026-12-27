@@ -3,6 +3,10 @@ import { createSignal, flush } from "solid-js"
 import { expect, test, vi } from "vitest"
 import RecipeSearchForm from "./recipeSearchForm"
 
+vi.mock("../languages", () => ({
+  getLanguages: () => [{ code: "hr", name: "Croatian", nativeName: "hrvatski" }],
+}))
+
 test("keeps the difficulty slider in sync with the applied filter", () => {
   const [difficulty, setDifficulty] = createSignal("3")
   const warn = vi.spyOn(console, "warn")
@@ -49,7 +53,7 @@ test("adds ingredients with individual requirements and removes them from the su
   ))
 
   try {
-    const input = view.getByRole("textbox", { name: "Ingredients" }) as HTMLInputElement
+    const input = view.getByRole("combobox", { name: "Ingredients" }) as HTMLInputElement
     const requirement = view.getByRole("combobox", { name: "Ingredient requirement" }) as HTMLSelectElement
     requirement.value = "optional"
     requirement.dispatchEvent(new Event("change", { bubbles: true }))
@@ -95,7 +99,7 @@ test("removes a filter restored from the URL on the first pointer click", () => 
   ))
 
   try {
-    const input = view.getByRole("textbox", { name: "Ingredients" }) as HTMLInputElement
+    const input = view.getByRole("combobox", { name: "Ingredients" }) as HTMLInputElement
     const remove = view.getByRole("button", { name: "Remove garlic" })
     remove.focus()
     remove.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }))
@@ -159,9 +163,13 @@ test("clears filter fields without submitting or changing the recipe name", () =
       title="Search recipes"
       path="/recipes"
       query="Tomato soup"
+      allowLikedFilter
+      signedIn
       filters={{
         tagIds: ["starter"],
+        likedOnly: true,
         difficulty: "3",
+        language: "hr",
         sort: "most-made",
         ingredients: [{ name: "garlic", requirement: "required" }],
       }}
@@ -171,6 +179,8 @@ test("clears filter fields without submitting or changing the recipe name", () =
 
   try {
     const title = view.getByRole("searchbox", { name: "Recipe name" }) as HTMLInputElement
+    expect(new FormData(title.form!).get("language")).toBe("hr")
+    expect(new FormData(title.form!).get("likedOnly")).toBe("true")
     title.value = "Tomato and basil"
     title.dispatchEvent(new Event("input", { bubbles: true }))
     flush()
@@ -181,9 +191,11 @@ test("clears filter fields without submitting or changing the recipe name", () =
     expect(submit).not.toHaveBeenCalled()
     expect(form.get("q")).toBe("Tomato and basil")
     expect(form.get("difficulty")).toBe("0")
+    expect(form.get("language")).toBe("")
     expect(form.get("sort")).toBe("most-liked")
     expect(form.getAll("ingredient")).toEqual([])
     expect(form.getAll("tag")).toEqual([])
+    expect(form.has("likedOnly")).toBe(false)
   } finally {
     view.unmount()
   }

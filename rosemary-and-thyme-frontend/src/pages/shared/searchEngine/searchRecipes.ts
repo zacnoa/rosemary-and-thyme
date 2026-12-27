@@ -8,6 +8,7 @@ export type RecipeFeedItem = {
   userId: string
   username: string
   public: boolean
+  language: string
   title: string
   description: string
   difficulty: number
@@ -27,7 +28,7 @@ export type RecipeFeedItem = {
  * @param {number} limit - Maximum number of results.
  * @param {string|null} [cursor] - Cursor from the previous page, or null for the first page.
  * @param {boolean} [ownOnly] - Restrict results to the current viewer’s recipes.
- * @param [filters] - Difficulty, ingredients, tags, and sort settings for all pages.
+ * @param [filters] - Difficulty, ingredients, tags, likes, and sort settings for all pages.
  * @returns The recipe summaries and the next cursor.
  * @throws If the search request fails.
  */
@@ -38,6 +39,8 @@ export async function searchRecipes(query: string, limit: number, cursor: string
   url.searchParams.set("q", query)
   url.searchParams.set("limit", String(limit))
   if (ownOnly) url.searchParams.set("ownOnly", "true")
+  if (filters?.likedOnly) url.searchParams.set("likedOnly", "true")
+  if (filters?.language) url.searchParams.set("language", filters.language)
   if (filters?.difficulty) url.searchParams.set("difficulty", filters.difficulty)
   if (filters?.sort && filters.sort !== "most-liked") url.searchParams.set("sort", filters.sort)
   for (const ingredient of filters?.ingredients ?? []) {

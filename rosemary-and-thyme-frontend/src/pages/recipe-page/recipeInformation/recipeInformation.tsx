@@ -1,3 +1,5 @@
+import IngredientAutocomplete from "../../shared/ingredientAutocomplete"
+import LanguagePicker from "../../shared/languagePicker"
 import { accentButtonDecoration } from "../../shared/styles/buttonStyles"
 import Button from "../../shared/button"
 import PlusIcon from "../../../icons/PlusIcon"
@@ -5,7 +7,7 @@ import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import { maxIngredientUnitLength } from "../recipeSaveContent"
 import type { IngredientDTO } from "../recipeStore"
-import { addItemButtonDecoration, editFieldLayout, editInputLayout, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
+import { addItemButtonDecoration, editInputLayout, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
 
 const listLayout = "space-y-4 px-2 py-3"
 const listText = "wrap-break-word"
@@ -161,6 +163,7 @@ export function RecipeInformation(
  * @param {(ingredientId: string) => void} props.removeIngredient - Removes an ingredient by ID.
  */
 export function RecipeIngredientsEdit(props: {
+  language: string
   ingredients: Record<string, IngredientDTO>
   ingredientsOrder: string[]
   editIngredient: (id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>) => void
@@ -180,17 +183,15 @@ export function RecipeIngredientsEdit(props: {
               {ingredient => (
                 <li class={ingredientRowLayout}>
                   <div class={ingredientFieldsLayout}>
-                    <label class="col-span-2 min-w-0">
-                      <span class="sr-only">Ingredient {index() + 1} name</span>
-                      <textarea
-                        class={editFieldLayout}
-                        rows={1}
+                    <div class="col-span-2 min-w-0">
+                      <IngredientAutocomplete
+                        label={`Ingredient ${index() + 1} name`}
+                        language={props.language}
+                        class={editInputLayout}
                         value={ingredient().name}
-                        onInput={event => props.editIngredient(id, {
-                          name: event.currentTarget.value,
-                        })}
+                        onInput={name => props.editIngredient(id, { name })}
                       />
-                    </label>
+                    </div>
                     <label class={measurementLabelLayout}>
                       <span class="sr-only">Ingredient {index() + 1} </span>Amount
                       <input
@@ -256,6 +257,8 @@ export function RecipeIngredientsEdit(props: {
  * @param {(difficulty: number) => void} props.setDifficulty - Updates the difficulty rating.
  */
 export function RecipeInformationEdit(props: {
+  language: string
+  setLanguage: (language: string) => void
   cookTime: string
   portions: number
   difficulty: number
@@ -265,6 +268,14 @@ export function RecipeInformationEdit(props: {
 }) {
   return (
     <div class={[listLayout, listText, recipeBodyText]}>
+      <label class={editRowLayout}>
+        <span class="min-w-0 basis-1/2 py-1">Language</span>
+        <LanguagePicker
+          value={props.language}
+          onChange={props.setLanguage}
+          class={`${editInputLayout} min-w-0 flex-1 [&>option]:bg-background`}
+        />
+      </label>
       <label class={editRowLayout}>
         <span class="min-w-0 basis-1/2 py-1">Preparation</span>
         <input

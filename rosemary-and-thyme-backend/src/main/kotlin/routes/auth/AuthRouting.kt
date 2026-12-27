@@ -56,20 +56,26 @@ fun Route.authRoutes() {
                 .isSuccess
 
             call.response.header(HttpHeaders.CacheControl, "no-store")
-            call.respond(HttpStatusCode.OK, EmailVerificationStartedResponse(delivery.verificationId, emailSent))
+            call.respond(HttpStatusCode.OK, EmailVerificationStartedResponse(emailSent))
         }
         // Verifies a user's email address.
         post("/verify-email") {
             val request = call.receive<ConfirmEmailVerificationRequest>()
-            val session = Service.authService.confirmEmailVerification(request.verificationId, request.code)
+            val session = Service.authService.confirmEmailVerification(request.email, request.code)
             call.sessions.set(session)
             call.respond(HttpStatusCode.OK)
         }
         // Resends the email-verification message.
         post("/verify-email/resend") {
             val request = call.receive<ResendEmailVerificationRequest>()
-            val delivery = Service.authService.resendEmailVerification(request.verificationId)
-            Service.emailService.sendVerificationEmail(delivery)
+            val delivery = Service.authService.resendEmailVerification(request.email)
+            if (delivery != null) {
+                try {
+                    Service.emailService.sendVerificationEmail(delivery)
+                } catch (_: ResendException) {
+                    // Keep the public response identical for all accounts.
+                }
+            }
             call.respond(HttpStatusCode.OK)
         }
         // Authenticates a LoginRequest and creates a cookie-backed session.
@@ -107,8 +113,7 @@ fun Route.authRoutes() {
         // Confirms a password-reset request.
         post("/password-reset/confirm") {
             val request = call.receive<ConfirmPasswordResetRequest>()
-            val session = Service.authService.confirmPasswordReset(request.token, request.newPassword)
-            call.sessions.set(session)
+            Service.authService.confirmPasswordReset(request.token, request.newPassword)
             call.respond(HttpStatusCode.OK)
         }
         // Ends the current user session.

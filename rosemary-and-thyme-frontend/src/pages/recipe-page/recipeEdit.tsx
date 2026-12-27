@@ -21,6 +21,7 @@ import RecipeTagsLayout from "./recipeTags"
 export default function RecipeEdit() {
   const {
     recipe,
+    setLanguage,
     setTitle,
     setTagIds,
     setDescription,
@@ -71,6 +72,7 @@ export default function RecipeEdit() {
       <RecipeInformationLayout
         ingredients={
           <RecipeIngredientsEdit
+            language={recipe.language}
             ingredients={recipe.ingredients}
             ingredientsOrder={recipe.ingredientsOrder}
             editIngredient={editIngredient}
@@ -80,6 +82,8 @@ export default function RecipeEdit() {
         }
         information={
           <RecipeInformationEdit
+            language={recipe.language}
+            setLanguage={setLanguage}
             cookTime={recipe.cookTime}
             portions={recipe.portions}
             difficulty={recipe.difficulty}

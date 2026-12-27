@@ -19,7 +19,7 @@ import java.util.UUID
  * @param userPrincipal authenticated viewer, or `null` for a guest
  * @return the matching recipe with placeholder values in `images` that the route replaces
  * with image-scoped Worker URLs before responding
- * @throws ResourceNotFoundException if the recipe is missing, or private or a draft without viewer ownership
+ * @throws ResourceNotFoundException if the recipe is missing, or private without viewer ownership
  */
 suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?): RecipeDTO =
     withContext(Dispatchers.IO) {
@@ -29,10 +29,8 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
             .and(
                 if (userPrincipal == null) {
                     RECIPES.IS_PRIVATE.eq(false)
-                        .and(RECIPES.IS_DRAFT.eq(false))
                 } else {
                     RECIPES.IS_PRIVATE.eq(false)
-                        .and(RECIPES.IS_DRAFT.eq(false))
                         .or(RECIPES.USER_ID.eq(userPrincipal.id))
                 }
             )
@@ -43,6 +41,7 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                     id = record.get(RECIPES.ID).toString(),
                     userId = record.get(RECIPES.USER_ID).toString(),
                     userName = checkNotNull(record.get(RECIPES.USER_NAME)),
+                    language = checkNotNull(record.get(RECIPES.LANGUAGE)),
                     title = checkNotNull(record.get(RECIPES.TITLE)),
                     description = checkNotNull(record.get(RECIPES.DESCRIPTION)),
                     likes = getRecipeLikeCount(id),
@@ -54,7 +53,6 @@ suspend fun RecipeService.getRecipeById(id: UUID, userPrincipal: UserPrincipal?)
                     createdDate = record.get(RECIPES.CREATED_DATE).toString(),
                     isPrivate = checkNotNull(record.get(RECIPES.IS_PRIVATE)),
                     version = checkNotNull(record.get(RECIPES.VERSION)),
-                    isDraft = checkNotNull(record.get(RECIPES.IS_DRAFT)),
                     likedByViewer = userPrincipal != null && Service.dsl.fetchExists(
                         RECIPE_LIKES,
                         RECIPE_LIKES.RECIPE_ID.eq(id).and(RECIPE_LIKES.USER_ID.eq(userPrincipal.id))

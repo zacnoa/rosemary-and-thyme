@@ -1,7 +1,7 @@
 import { createMemo, createSignal, createStore, onCleanup } from "solid-js"
 import { getRecipeSaveContent, validateRecipeSaveContent, type RecipeSaveContent } from "./recipeSaveContent"
 import type { RecipeTag } from "../shared/recipeTagCatalog"
-import { putRecipe } from "./saveRecipe"
+import { postRecipe, putRecipe } from "./saveRecipe"
 import { uploadRecipeImages } from "./uploadRecipeImages"
 
 export type RecipeSaveProblem =
@@ -14,6 +14,7 @@ export interface RecipeDTO {
   id: string,
   userId: string,
   userName: string,
+  language: string,
   title: string,
   description: string,
   likes: number,
@@ -35,7 +36,6 @@ export interface RecipeDTO {
   heroImagesOrder: Array<string>,
 
   isPrivate: boolean,
-  isDraft: boolean,
   likedByViewer: boolean,
   version: number
 }
@@ -113,7 +113,9 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
       const uploadProblem = await uploadRecipeImages(id, content.imageIds, newImages)
       if (uploadProblem) return uploadProblem
 
-      const saved = await putRecipe(id, content, version)
+      const saved = version === 0
+        ? await postRecipe(id, content)
+        : await putRecipe(id, content, version)
       if (!saved.ok) {
         return { kind: "failure", status: saved.status, detail: saved.detail }
       }
@@ -272,6 +274,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     changed,
     saving,
     save,
+    setLanguage: (language: string) => setRecipe(draft => { draft.language = language }),
     setTitle,
     setIsPrivate,
     setTagIds: (tagIds: string[]) => setRecipe(draft => { draft.tagIds = tagIds }),

@@ -21,7 +21,7 @@ private val registrationEmailPattern = Regex("[^\\s@\\p{Cntrl}]+@[^\\s@\\p{Cntrl
  * @param username display name selected by the user
  * @param password plaintext password to encode before storage
  * @param email email address associated with the account
- * @return verification ID for the client and code for email delivery
+ * @return verification code for email delivery
  * @throws BadRequestException if the username, email, or password is invalid
  * @throws UserAlreadyExists if the insert conflicts with an existing user
  */
@@ -44,18 +44,18 @@ suspend fun AuthService.registerUser(username: String, password: String, email: 
         val hashedPassword = CryptoService.hashPassword(password)
         Service.dsl.transactionResult { configuration ->
             val tx = DSL.using(configuration)
-            tx.insertInto(USERS)
+            val userId = tx.insertInto(USERS)
                 .set(USERS.USERNAME, username)
                 .set(USERS.USERNAME_NORMALIZED, normalizedUsername)
                 .set(USERS.EMAIL, normalizedEmail)
                 .set(USERS.PASSWORD, hashedPassword)
                 .onConflict()
                 .doNothing()
-                .execute().also { affectedRows ->
-                    if (affectedRows == 0) throw UserAlreadyExists("The username or email is already in use")
-                }
+                .returning(USERS.ID)
+                .fetchOne(USERS.ID)
+                ?: throw UserAlreadyExists("The username or email is already in use")
 
-            Service.authService.requestEmailVerification(normalizedEmail, tx)
+            tx.issueVerificationCode(userId, normalizedEmail)
         }
     }
 }

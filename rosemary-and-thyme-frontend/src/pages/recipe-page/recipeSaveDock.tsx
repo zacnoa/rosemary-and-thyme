@@ -1,4 +1,5 @@
-import { createUniqueId, useContext } from "solid-js"
+import { useNavigate } from "@solidjs/router"
+import { createUniqueId, onCleanup, useContext } from "solid-js"
 import Button from "../shared/button"
 import { DockModule } from "../shared/dock-context/dockContext"
 import DockIcon from "../shared/dock-context/dockIcon"
@@ -8,8 +9,11 @@ import { UserContext } from "../shared/user-context/userContext"
 import { RecipeContext } from "./recipeContext"
 
 /** Displays save status and reports the result of saving the current recipe. */
-export default function RecipeSaveDock() {
+export default function RecipeSaveDock(props: { isNew?: boolean }) {
   const { recipe, changed, saving, save, setIsPrivate } = useContext(RecipeContext)
+  const navigate = useNavigate()
+  let active = true
+  onCleanup(() => { active = false })
   const { notify } = useContext(NotificationContext)
   const user = useContext(UserContext)
   const visibilityHelpId = createUniqueId()
@@ -46,6 +50,7 @@ export default function RecipeSaveDock() {
     const dismissPending = notify({ message: "Saving recipe…", severity: "info", pending: true })
     try {
       const result = await save()
+      if (!active) return
       switch (result?.kind) {
         case "validation":
           reportErrors(result.errors)
@@ -55,6 +60,7 @@ export default function RecipeSaveDock() {
           break
         case "saved":
           notify({ message: "Recipe saved.", severity: "info", miliseconds: 3000 })
+          if (props.isNew && !changed()) navigate(`/recipes/${recipe.id}/edit`, { replace: true })
           break
       }
     } catch {

@@ -45,17 +45,6 @@ fun Route.recipeManipulationRoutes() {
             )
         }
 
-        post("/{id}/complete") {
-            val recipeId = call.requireUuidPathParameter("id")
-            val userPrincipal = checkNotNull(call.principal<UserPrincipal>())
-
-            Service.recipeService.completeRecipeDraft(
-                recipeId = recipeId,
-                userPrincipal = userPrincipal
-            )
-
-            call.respond(HttpStatusCode.NoContent)
-        }
         // Replaces the expected recipe version and returns the new edit version.
         put("/{id}") {
             val request = call.receive<PutRecipeRequest>()

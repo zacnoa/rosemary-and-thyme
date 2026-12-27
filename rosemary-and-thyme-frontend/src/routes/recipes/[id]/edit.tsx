@@ -1,10 +1,7 @@
+import RecipeEditorContent from "../../../pages/recipe-page/recipeEditorContent"
 import { useParams } from "@solidjs/router"
 import { Errored, Loading, Show, useContext } from "solid-js"
 import RecipeProvider, { RecipeContext } from "../../../pages/recipe-page/recipeContext"
-import RecipeEdit from "../../../pages/recipe-page/recipeEdit"
-import RecipeSaveDock from "../../../pages/recipe-page/recipeSaveDock"
-import DockProvider from "../../../pages/shared/dock-context/dockContext"
-import DockNavigation from "../../../pages/shared/dock-context/dockNavigation"
 import RouteError from "../../../pages/shared/error-page/routeError"
 import RouteRedirect from "../../../pages/shared/routeRedirect"
 import RequireUser from "../../../pages/shared/user-context/requireUser"
@@ -45,11 +42,7 @@ function RecipeEditorAccess(props: { userId: string }) {
       when={props.userId === recipe.userId}
       fallback={<RouteRedirect href={`/recipes/${encodeURIComponent(recipe.id)}`} label="Back to recipe" />}
     >
-      <DockProvider>
-        <DockNavigation />
-        <RecipeSaveDock />
-        <RecipeEdit />
-      </DockProvider>
+      <RecipeEditorContent />
     </Show>
   )
 }

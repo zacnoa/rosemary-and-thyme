@@ -18,6 +18,7 @@ data class UserPrincipal(
     val id: UUID,
     val username: String,
     val email: String,
+    val preferredLanguage: String?,
     val deletionRequestedAt: OffsetDateTime?
 ) {
     /**
@@ -26,6 +27,7 @@ data class UserPrincipal(
      * @return a [UserDTO] containing the principal's public account data
      */
     fun toDTO(): UserDTO = UserDTO(
+        preferredLanguage = preferredLanguage,
         id = id.toString(),
         username = username,
         email = email,
@@ -43,6 +45,7 @@ data class UserPrincipal(
  */
 fun UsersRecord.toUserPrincipal(): UserPrincipal =
     UserPrincipal(
+        preferredLanguage = preferredLanguage,
         id = checkNotNull(id) { "User record is missing an id" },
         username = checkNotNull(username) { "User record is missing a username" },
         email = checkNotNull(email) { "User record is missing an email" },

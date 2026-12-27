@@ -47,6 +47,13 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/api/ingredients";
+      page: false;
+      $GET: FileRouteLazyRef<Pick<typeof import("./src/routes/api/ingredients"), Extract<"GET", keyof typeof import("./src/routes/api/ingredients")>>>;
+      $HEAD: FileRouteLazyRef<Pick<typeof import("./src/routes/api/ingredients"), Extract<"GET", keyof typeof import("./src/routes/api/ingredients")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/auth/";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/auth/index"), Extract<"default", keyof typeof import("./src/routes/auth/index")>>>;

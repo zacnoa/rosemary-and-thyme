@@ -1,6 +1,7 @@
 import { createSignal, createUniqueId, For, Show } from "solid-js"
 import { accentButtonDecoration } from "../styles/buttonStyles"
 import Button from "../button"
+import LanguagePicker from "../languagePicker"
 import RecipeTagPicker from "../recipeTagPicker"
 import IngredientFilters from "./ingredientFilters"
 import { recipeSearchSorts, type RecipeSearchFilters } from "./useRecipeSearch"
@@ -11,6 +12,9 @@ export default function RecipeSearchForm(props: {
   path: string
   query: string
   filters: RecipeSearchFilters
+  allowLikedFilter?: boolean
+  signedIn?: boolean
+  preferredLanguage?: string
   onSubmit: (event: SubmitEvent & { currentTarget: HTMLFormElement }) => boolean
 }) {
   const searchTitleText = "text-3xl font-semibold"
@@ -21,19 +25,23 @@ export default function RecipeSearchForm(props: {
 
   const [title, setTitle] = createSignal(() => props.query)
   const [filtersExpanded, setFiltersExpanded] = createSignal<boolean>()
+  const [language, setLanguage] = createSignal(() => props.filters.language ?? "")
   const [difficulty, setDifficulty] = createSignal(() => props.filters.difficulty || "0")
+  const [likedOnly, setLikedOnly] = createSignal(() => props.filters.likedOnly ?? false)
   const [sort, setSort] = createSignal(() => props.filters.sort)
   const [tagIds, setTagIds] = createSignal(() => props.filters.tagIds)
   const [ingredientReset, setIngredientReset] = createSignal(0)
   const headingId = createUniqueId()
   const inputId = createUniqueId()
   const panelId = createUniqueId()
-  const filtersOpen = () => filtersExpanded() ?? (props.filters.ingredients.length > 0 || props.filters.tagIds.length > 0)
+  const filtersOpen = () => filtersExpanded() ?? (Boolean(props.filters.language) || props.filters.ingredients.length > 0 || props.filters.tagIds.length > 0 || props.filters.likedOnly)
   const difficultyLabel = () => difficulty() === "0" ? "Any difficulty" : `${difficulty()} / 5`
 
   function clearFilters() {
+    setLanguage("")
     setDifficulty("0")
     setSort("most-liked")
+    setLikedOnly(false)
     setTagIds([])
     setIngredientReset(version => version + 1)
   }
@@ -112,8 +120,34 @@ export default function RecipeSearchForm(props: {
             </select>
           </label>
         </div>
+        <input type="hidden" name="language" value={language()} />
+        <Show when={filtersOpen()}>
+          <label class="mt-3 grid gap-1">
+            Recipe language
+            <LanguagePicker class={filterSelectLayout} value={language()} onChange={setLanguage} emptyLabel="All languages" />
+          </label>
+        </Show>
+        <Show when={props.allowLikedFilter}>
+          <div class="mt-3">
+            <label class="inline-flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="likedOnly"
+                value="true"
+                checked={likedOnly()}
+                disabled={!props.signedIn}
+                onChange={(event) => setLikedOnly(event.currentTarget.checked)}
+                class="size-4 accent-background"
+              />
+              Liked
+            </label>
+            <Show when={!props.signedIn}>
+              <p class="text-sm">Sign in to filter recipes you’ve liked.</p>
+            </Show>
+          </div>
+        </Show>
         <div class={filterFieldsLayout}>
-          <IngredientFilters ingredients={props.filters.ingredients} resetVersion={ingredientReset()} />
+          <IngredientFilters language={language() || props.preferredLanguage} ingredients={props.filters.ingredients} resetVersion={ingredientReset()} />
           <div class={tagFiltersLayout}>
             <Show when={filtersOpen()}>
               <RecipeTagPicker selected={tagIds()} onChange={setTagIds} />

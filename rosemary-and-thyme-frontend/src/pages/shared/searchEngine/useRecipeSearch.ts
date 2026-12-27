@@ -4,10 +4,12 @@ export type IngredientRequirement = "required" | "optional"
 export type IngredientFilter = { name: string; requirement: IngredientRequirement }
 
 export type RecipeSearchFilters = {
+  language?: string
   difficulty: string
   sort: string
   ingredients: IngredientFilter[]
   tagIds: string[]
+  likedOnly?: boolean
 }
 
 export const ingredientLimit = 10
@@ -42,7 +44,9 @@ export function useRecipeSearch(options: { path?: () => string; onSubmit?: () =>
 
   function filters(): RecipeSearchFilters {
     return {
+      language: typeof params.language === "string" ? params.language : "",
       difficulty: typeof params.difficulty === "string" && params.difficulty !== "0" ? params.difficulty : "",
+      likedOnly: params.likedOnly === "true",
       sort: typeof params.sort === "string" ? params.sort : "most-liked",
       tagIds: Array.isArray(params.tag) ? params.tag : params.tag ? [params.tag] : [],
       ingredients: [
@@ -78,8 +82,11 @@ export function useRecipeSearch(options: { path?: () => string; onSubmit?: () =>
     }
 
     const search = new URLSearchParams()
+    const language = form.get("language")
+    if (language) search.set("language", String(language))
     if (term) search.set("q", term)
     if (difficulty && difficulty !== "0") search.set("difficulty", difficulty)
+    if (form.get("likedOnly") === "true") search.set("likedOnly", "true")
     if (sort !== "most-liked") search.set("sort", sort)
     for (const ingredient of byName.values()) search.append(ingredientParameter(ingredient.requirement), ingredient.name)
     for (const id of new Set(form.getAll("tag").map(String))) search.append("tag", id)

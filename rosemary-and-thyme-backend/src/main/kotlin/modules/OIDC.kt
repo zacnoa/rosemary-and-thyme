@@ -34,7 +34,7 @@ suspend fun Application.configureOIDC() {
     val frontendUrl = environment.config.property("frontend.url").getString()
 
     oidc.identityProvider("google") {
-        issuer = "https://accounts.google.com"
+        issuer = config.propertyOrNull("issuer")?.getString() ?: "https://accounts.google.com"
         oauth {
             this.clientId = clientId
             this.clientSecret = clientSecret

@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class UserDTO(
     val id: String,
+    val preferredLanguage: String?,
     val username: String,
     val email: String,
     val deletionScheduledFor: String?

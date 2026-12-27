@@ -2,74 +2,68 @@ package rosemary_and_thyme.services.recipe_service
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jooq.JSONB
+import org.jooq.impl.DSL
 import rosemary_and_thyme.jooq.public.tables.references.RECIPES
 import rosemary_and_thyme.models.exceptions.BadRecipeFormat
-import rosemary_and_thyme.models.responses.RecipeContentDTO
+import rosemary_and_thyme.models.exceptions.RecipeVersionConflict
 import rosemary_and_thyme.models.requests.PostRecipeRequest
 import rosemary_and_thyme.models.responses.PostRecipeResponse
 import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
 import rosemary_and_thyme.services.Service
-import java.time.OffsetDateTime
+import rosemary_and_thyme.services.requireLanguage
+import rosemary_and_thyme.services.s3_service.verifyUploadedRecipeImages
+import java.util.UUID
 
-/**
- * Validates and stores a new draft recipe with its complete intended content.
- * Ownership is derived from the authenticated principal, and the database generates the recipe ID.
- *
- * @param request recipe data supplied by the client
- * @param userPrincipal authenticated owner of the recipe
- * @return generated identifier of the stored draft
- * @throws BadRecipeFormat if the recipe fails validation
- * @throws IllegalStateException if a required shared service has not been initialized
- */
 suspend fun RecipeService.postRecipe(
     request: PostRecipeRequest,
     userPrincipal: UserPrincipal,
 ): PostRecipeResponse {
 
+    requireLanguage(request.language)
     val errorMessages = validateRecipe(request)
     if (errorMessages.isNotEmpty()) {
         throw BadRecipeFormat(message = errorMessages.joinToString(separator = "\n"))
     }
 
-    val content = RecipeContentDTO(
-        imageIds = request.imageIds,
-        ingredients = request.ingredients,
-        instructions = request.instructions,
-        ingredientsOrder = request.ingredientsOrder,
-        instructionsOrder = request.instructionsOrder,
-        heroImagesOrder = request.heroImagesOrder
-    )
+    val recipeId = runCatching { UUID.fromString(request.id) }.getOrNull()
+    if (recipeId == null || !recipeId.toString().equals(request.id, ignoreCase = true)) {
+        throw BadRecipeFormat("Invalid recipe ID")
+    }
+    val tagIds = parseRecipeTagIds(request.tagIds)
+    withContext(Dispatchers.IO) {
+        if (Service.dsl.fetchExists(RECIPES, RECIPES.ID.eq(recipeId))) {
+            throw RecipeVersionConflict("Recipe ID already exists")
+        }
+        Service.dsl.requireActiveRecipeImageIds(userPrincipal.id, recipeId, request.imageIds)
+    }
+    Service.s3Service.verifyUploadedRecipeImages(recipeId, userPrincipal.id, request.imageIds)
+    val contentJson = recipeJson(request)
 
-    val contentJson = JSONB.jsonb(
-        serializeRecipeContent(content)
-    )
-
-    //TODO("better  handling of DataAccessException")
-    val recipeId = withContext(Dispatchers.IO) {
-        checkNotNull(
-            Service.dsl.insertInto(RECIPES)
+    return withContext(Dispatchers.IO) {
+        Service.dsl.transactionResult { configuration ->
+            val tx = DSL.using(configuration)
+            tx.lockRecipeUploads(recipeId)
+            val version = tx.insertInto(RECIPES)
+                .set(RECIPES.ID, recipeId)
+                .set(RECIPES.IS_PRIVATE, request.isPrivate)
+                .set(RECIPES.LANGUAGE, request.language)
                 .set(RECIPES.TITLE, request.title)
                 .set(RECIPES.DESCRIPTION, request.description)
                 .set(RECIPES.SIDE_NOTES, request.sideNote)
                 .set(RECIPES.DIFFICULTY, request.difficulty)
                 .set(RECIPES.PORTIONS, request.portions)
                 .set(RECIPES.COOK_TIME, request.cookTime)
-                .set(RECIPES.CREATED_DATE, OffsetDateTime.now())
                 .set(RECIPES.USER_ID, userPrincipal.id)
                 .set(RECIPES.USER_NAME, userPrincipal.username)
                 .set(RECIPES.CONTENT, contentJson)
-                .returning(RECIPES.ID)
-                .fetchSingle()
-                .get(RECIPES.ID)
-        ) {
-            "The database did not return an id for the inserted recipe"
+                .onConflict(RECIPES.ID).doNothing()
+                .returning(RECIPES.VERSION)
+                .fetchOne(RECIPES.VERSION)
+                ?: throw RecipeVersionConflict("Recipe ID already exists")
+            tx.acceptRecipeUploads(userPrincipal.id, recipeId, request.imageIds)
+            tx.replaceRecipeTags(recipeId, tagIds)
+            PostRecipeResponse(recipeId.toString(), version)
         }
     }
-    
-    return PostRecipeResponse(recipeId = recipeId.toString())
-
 }
-
-

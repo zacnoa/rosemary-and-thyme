@@ -22,7 +22,7 @@ import java.time.OffsetDateTime
 class PasswordResetDelivery(val email: String, val token: String)
 
 /**
- * Issues a one-hour reset token, storing only its SHA-256 hash.
+ * Issues a 30-minute reset token, storing only its SHA-256 hash.
  *
  * @param email account email, taken from the principal or the public request body
  * @return password-reset delivery details
@@ -52,10 +52,17 @@ suspend fun AuthService.requestPasswordReset(email: String): PasswordResetDelive
             checkNotNull(userEmail) { "The account is missing an email address" }
 
             val token = CryptoService.generateRandomToken()
+            val hash = CryptoService.sha256(token)
+            val now = OffsetDateTime.now()
             check(tx.insertInto(PASSWORD_RESET_TOKENS)
                 .set(PASSWORD_RESET_TOKENS.USER_ID, userId)
-                .set(PASSWORD_RESET_TOKENS.TOKEN_HASH, CryptoService.sha256(token))
-                .set(PASSWORD_RESET_TOKENS.EXPIRES_AT, OffsetDateTime.now().plusHours(1))
+                .set(PASSWORD_RESET_TOKENS.TOKEN_HASH, hash)
+                .set(PASSWORD_RESET_TOKENS.CREATED_AT, now)
+                .set(PASSWORD_RESET_TOKENS.EXPIRES_AT, now.plusMinutes(30))
+                .onConflict(PASSWORD_RESET_TOKENS.USER_ID).doUpdate()
+                .set(PASSWORD_RESET_TOKENS.TOKEN_HASH, hash)
+                .set(PASSWORD_RESET_TOKENS.CREATED_AT, now)
+                .set(PASSWORD_RESET_TOKENS.EXPIRES_AT, now.plusMinutes(30))
                 .execute() == 1) { "The password reset token could not be created" }
 
             PasswordResetDelivery(userEmail, token)

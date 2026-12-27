@@ -33,6 +33,7 @@ data class RecipeSearchPage(
  * Optional filter values for recipe search.
  *
  * @property ownerId recipe owner's ID, or `null` to search across owners
+ * @property likedOnly restrict results to recipes liked by the authenticated viewer
  * @property difficulty exact difficulty level, or `null` for any difficulty
  * @property ingredients full ingredient names supplied by the viewer
  * @property ingredientMatch whether to require all supplied ingredients or any of them
@@ -40,12 +41,14 @@ data class RecipeSearchPage(
  * @property tagIds selected tags, matched with OR within each group and AND across groups
  */
 data class FilterConditions(
+    val language: String? = null,
     val ownerId: UUID? = null,
     val difficulty: Short? = null,
     val ingredients: List<String> = emptyList(),
     val ingredientMatch: IngredientMatchMode = IngredientMatchMode.ALL,
     val optionalIngredients: List<String> = emptyList(),
     val tagIds: Set<UUID> = emptySet(),
+    val likedOnly: Boolean = false,
 )
 
 enum class RecipeFeedSort(val parameter: String) {
@@ -63,6 +66,7 @@ enum class RecipeFeedSort(val parameter: String) {
  */
 private fun recipeFeedQueryConditions(query: String, filters: FilterConditions): List<Condition> =
     buildList {
+        filters.language?.let { add(RECIPES.LANGUAGE.eq(it)) }
         filters.ownerId?.let { add(RECIPES.USER_ID.eq(it)) }
         filters.difficulty?.let { add(RECIPES.DIFFICULTY.eq(it)) }
         if (query.isNotEmpty()) {
@@ -75,7 +79,7 @@ private fun <T> recipeFeedCursorCondition(field: Field<T>, value: T, recipeId: U
     field.lt(value).or(field.eq(value).and(RECIPES.ID.lt(recipeId)))
 
 /**
- * Lists visible, non-draft recipes by the selected sort field and recipe ID, both descending.
+ * Lists visible recipes by the selected sort field and recipe ID, both descending.
  * Applies trigram title matching and ingredient filtering when supplied. Ingredient names are
  * resolved in one batch before matching the generated ingredient vector. When required and
  * optional ingredients are both supplied, an optional match ranks ahead of the selected sort.
@@ -113,9 +117,9 @@ suspend fun RecipeService.searchRecipes(
     }
     val viewerLikes = DSL.count(RECIPE_LIKES.RECIPE_ID)
         .filterWhere(viewerId?.let { RECIPE_LIKES.USER_ID.eq(it) } ?: DSL.falseCondition())
-        .`as`("viewer_likes")
+    val viewerLikesSelection = viewerLikes.`as`("viewer_likes")
     val firstImageId = DSL.field(
-        "{0} -> 'imageIds' ->> 0",
+        "{0} -> 'heroImagesOrder' ->> 0",
         SQLDataType.VARCHAR,
         RECIPES.CONTENT
     ).`as`("first_image_id")
@@ -141,9 +145,10 @@ suspend fun RecipeService.searchRecipes(
             RECIPES.USER_ID,
             RECIPES.USER_NAME,
             RECIPES.IS_PRIVATE,
+            RECIPES.LANGUAGE,
             RECIPES.TITLE,
             likes,
-            viewerLikes,
+            viewerLikesSelection,
             RECIPES.DESCRIPTION,
             RECIPES.DIFFICULTY,
             RECIPES.PORTIONS,
@@ -156,7 +161,6 @@ suspend fun RecipeService.searchRecipes(
             .from(RECIPES)
             .leftJoin(RECIPE_LIKES).on(RECIPE_LIKES.RECIPE_ID.eq(RECIPES.ID))
             .where(
-                RECIPES.IS_DRAFT.eq(false),
                 if (viewerId == null) {
                     RECIPES.IS_PRIVATE.eq(false)
                 } else {
@@ -168,6 +172,7 @@ suspend fun RecipeService.searchRecipes(
             .and(requiredMatch ?: optionalMatch ?: DSL.noCondition())
             .groupBy(RECIPES.ID)
             .having(pageCondition)
+            .and(if (filters.likedOnly) viewerLikes.gt(0) else DSL.noCondition())
             .orderBy(ordering)
             .limit(limit + 1)
             .fetch()
@@ -182,9 +187,10 @@ suspend fun RecipeService.searchRecipes(
             userId = userId,
             username = checkNotNull(row.get(RECIPES.USER_NAME)),
             isPublic = row.get(RECIPES.IS_PRIVATE) == false,
+            language = checkNotNull(row.get(RECIPES.LANGUAGE)),
             title = checkNotNull(row.get(RECIPES.TITLE)),
             likes = checkNotNull(row.get(likes)),
-            likedByViewer = checkNotNull(row.get(viewerLikes)) > 0,
+            likedByViewer = checkNotNull(row.get(viewerLikesSelection)) > 0,
             description = checkNotNull(row.get(RECIPES.DESCRIPTION)),
             difficulty = checkNotNull(row.get(RECIPES.DIFFICULTY)),
             portions = checkNotNull(row.get(RECIPES.PORTIONS)),
@@ -216,7 +222,7 @@ private fun ingredientVectorMatch(query: String?): Condition? = query?.let {
 }
 
 private fun DSLContext.ingredientMatches(filters: FilterConditions): Pair<Condition?, Condition?> {
-    val groups = resolveIngredientGroups(filters.ingredients + filters.optionalIngredients)
+    val groups = resolveIngredientGroups(filters.ingredients + filters.optionalIngredients, filters.language)
     val required = buildIngredientTsQuery(
         filters.ingredients.mapNotNull(groups::get).distinct(),
         filters.ingredientMatch

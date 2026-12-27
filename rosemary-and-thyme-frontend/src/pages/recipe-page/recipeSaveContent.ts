@@ -3,6 +3,7 @@ import type { RecipeDTO } from "./recipeStore"
 /** Builds the editable recipe payload used for change detection and saving. */
 export function getRecipeSaveContent(recipe: RecipeDTO) {
   return {
+    language: recipe.language,
     title: recipe.title,
     description: recipe.description,
     portions: recipe.portions,
