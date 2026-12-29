@@ -3,7 +3,7 @@ import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImages, RecipeImagesEdit } from "../recipeImages/recipeImages"
-import type { RecipeDTO } from "../recipeStore"
+import type { RecipeDTO } from "../recipeTypes"
 import { editFieldLayout, addItemButtonDecoration, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
 
 const listLayout = "list-none space-y-4 px-2 py-3"

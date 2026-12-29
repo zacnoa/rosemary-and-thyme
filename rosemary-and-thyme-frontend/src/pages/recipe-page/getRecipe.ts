@@ -1,7 +1,7 @@
 import { getRequestEvent } from "@solidjs/web"
 import { env } from "node:process"
 import { createHttpError } from "../shared/error-page/createHttpError"
-import type { IngredientDTO, InstructionDTO, RecipeDTO } from "./recipeStore"
+import type { IngredientDTO, InstructionDTO, RecipeDTO } from "./recipeTypes"
 
 type RecipeResponse = Omit<RecipeDTO, "images" | "createdDate" | "ingredients" | "instructions"> & {
   images: Record<string, string>

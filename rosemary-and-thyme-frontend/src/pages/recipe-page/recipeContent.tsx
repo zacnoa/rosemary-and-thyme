@@ -6,12 +6,11 @@ import DockNavigation from "../shared/dock-context/dockNavigation"
 import { RecipeContext } from "./recipeContext"
 import { recipeContentLayout } from "./styles/recipeStyles"
 import RecipeTagsLayout, { RecipeTags } from "./recipeTags"
-import RecipeHeader, { RecipeDate, RecipeDescription, RecipeStats, RecipeTitle } from "./recipeHeader/recipeHeader"
-import RecipeInformationLayout, {
-  RecipeIngredients,
-  RecipeInformation,
-  RecipePortionSelector,
-} from "./recipeInformation/recipeInformation"
+import { RecipeStats } from "./recipeHeader/recipeStats"
+import { RecipePortionSelector } from "./recipeInformation/recipePortionSelector"
+import { RecipeIngredients } from "./recipeInformation/recipeIngredients"
+import RecipeHeader, { RecipeDate, RecipeDescription, RecipeTitle } from "./recipeHeader/recipeHeader"
+import RecipeInformationLayout, { RecipeInformation } from "./recipeInformation/recipeInformation"
 import RecipeImagesLayout, { RecipeImages } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructions } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotes } from "./recipeSideNotes/recipeSideNotes"
@@ -20,7 +19,7 @@ import RecipeIngredientsDock from "./recipeIngredientsDock"
 
 /** Renders the recipe viewer with portion scaling and authenticated reaction controls. */
 export default function RecipeContent() {
-  const { recipe, setLikes, setTimesMade } = useContext(RecipeContext)
+  const { recipe, setLikedByViewer, setTimesMade } = useContext(RecipeContext)
   const user = useContext(UserContext)
   const { notify, dismiss } = useContext(NotificationContext)
   const [selectedPortions, setSelectedPortions] = createSignal<number>()
@@ -28,7 +27,6 @@ export default function RecipeContent() {
   const portions = () => selectedPortions() ?? basePortions()
   const portionScale = () => portions() / basePortions()
 
-  const [liked, setLiked] = createSignal(() => recipe.likedByViewer)
   const [reactionPending, setReactionPending] = createSignal(false)
   /** Checks whether the signed-in viewer can record a preparation. */
   const canMarkMade = () => Boolean(user())
@@ -56,7 +54,7 @@ export default function RecipeContent() {
     reactionInFlight = true
     setReactionPending(true)
     dismiss()
-    const reaction = target === "like" && liked() ? "unlike" : target
+    const reaction = target === "like" && recipe.likedByViewer ? "unlike" : target
     try {
       const status = await updateRecipeReaction(recipe.id, reaction)
       if (status === 401) {
@@ -68,8 +66,7 @@ export default function RecipeContent() {
         notify({ message: "Marked as made.", severity: "info", miliseconds: 3000 })
       } else {
         const isLiked = reaction === "like"
-        setLiked(isLiked)
-        setLikes(recipe.likes + (isLiked ? 1 : -1))
+        setLikedByViewer(isLiked)
         notify({
           message: isLiked ? "You liked this recipe." : "You unliked this recipe.",
           severity: "info",
@@ -106,7 +103,7 @@ export default function RecipeContent() {
             <RecipeStats
               likes={recipe.likes}
               timesMade={recipe.timesMade}
-              liked={liked()}
+              liked={recipe.likedByViewer}
               pending={reactionPending()}
               toggleLike={user() === null || canLike() ? () => updateReaction("like") : undefined}
               markMade={user() === null || canMarkMade() ? () => updateReaction("made") : undefined}

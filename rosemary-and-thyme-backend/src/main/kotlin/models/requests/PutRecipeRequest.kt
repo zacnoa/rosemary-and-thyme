@@ -27,7 +27,7 @@ data class PutRecipeRequest(
     override val ingredientsOrder: List<String> = ingredients.keys.toList(),
     override val instructionsOrder: List<String> = instructions.keys.toList(),
     override val heroImagesOrder: List<String> = emptyList(),
-    val isPrivate: Boolean,
+    override val isPrivate: Boolean,
     val version: Long,
     override val cookTime: String,
     val tagIds: Set<String>? = null

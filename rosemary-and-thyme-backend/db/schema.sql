@@ -288,20 +288,21 @@ AS $$
     SELECT lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g')));
 $$;
 
-CREATE OR REPLACE FUNCTION public.recipe_ingredients_tsv(ingredients jsonb)
-RETURNS tsvector
+CREATE OR REPLACE FUNCTION public.recipe_ingredient_names(ingredients jsonb)
+RETURNS text[]
 LANGUAGE sql
 IMMUTABLE
 SET search_path = pg_catalog
 AS $$
-    SELECT array_to_tsvector(ARRAY(
-        SELECT DISTINCT public.normalize_ingredient_name(value ->> 'name') AS name
+    SELECT ARRAY(
+        SELECT DISTINCT public.normalize_ingredient_name(value ->> 'name') COLLATE "C" AS name
         FROM jsonb_each(
             CASE WHEN jsonb_typeof(ingredients) = 'object' THEN ingredients ELSE '{}'::jsonb END
         )
         WHERE jsonb_typeof(value -> 'name') = 'string'
             AND value ->> 'name' ~ '[^[:space:]]'
-    ));
+        ORDER BY name
+    );
 $$;
 
 CREATE TABLE IF NOT EXISTS public.recipes (
@@ -454,11 +455,11 @@ RETURNS text[] LANGUAGE sql STABLE AS $$
     END
 $$;
 
-CREATE FUNCTION public.index_recipe_ingredients(lang text, items jsonb)
+CREATE FUNCTION public.index_recipe_ingredients(lang text, terms text[])
 RETURNS tsvector LANGUAGE sql STABLE AS $$
     SELECT array_to_tsvector(ARRAY(
         SELECT DISTINCT candidate
-        FROM unnest(tsvector_to_array(public.recipe_ingredients_tsv(items))) AS original(term)
+        FROM unnest(terms) AS original(term)
         CROSS JOIN LATERAL unnest(array_prepend(term, public.ingredient_candidates(lang, term))) AS names(candidate)
     ))
 $$;
@@ -466,12 +467,11 @@ $$;
 CREATE FUNCTION public.catalog_recipe_ingredients()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
+    terms text[] := public.recipe_ingredient_names(NEW.content -> 'ingredients');
     term text;
 BEGIN
     IF NOT NEW.is_private THEN
-        FOR term IN
-            SELECT unnest(tsvector_to_array(public.recipe_ingredients_tsv(NEW.content -> 'ingredients')))
-        LOOP
+        FOREACH term IN ARRAY terms LOOP
             IF public.valid_catalog_name(NEW.language, term)
                 AND cardinality(public.ingredient_candidates(NEW.language, term)) = 0
                 AND public.near_ingredient_seed(NEW.language, term)
@@ -481,7 +481,7 @@ BEGIN
             END IF;
         END LOOP;
     END IF;
-    NEW.ts_ingredients := public.index_recipe_ingredients(NEW.language, NEW.content -> 'ingredients');
+    NEW.ts_ingredients := public.index_recipe_ingredients(NEW.language, terms);
     RETURN NEW;
 END;
 $$;
@@ -498,7 +498,8 @@ DECLARE
 BEGIN
     IF NOT pg_try_advisory_xact_lock(72451, 1) THEN RETURN 0; END IF;
     WITH vectors AS MATERIALIZED (
-        SELECT id, xmin AS revision, public.index_recipe_ingredients(language, content -> 'ingredients') AS value
+        SELECT id, xmin AS revision,
+            public.index_recipe_ingredients(language, public.recipe_ingredient_names(content -> 'ingredients')) AS value
         FROM public.recipes
     )
     UPDATE public.recipes AS r SET ts_ingredients = v.value

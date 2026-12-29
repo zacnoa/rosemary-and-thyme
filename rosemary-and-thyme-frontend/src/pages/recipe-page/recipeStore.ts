@@ -1,63 +1,8 @@
-import { createMemo, createSignal, createStore, onCleanup } from "solid-js"
-import { getRecipeSaveContent, validateRecipeSaveContent, type RecipeSaveContent } from "./recipeSaveContent"
-import type { RecipeTag } from "../shared/recipeTagCatalog"
-import { postRecipe, putRecipe } from "./saveRecipe"
-import { uploadRecipeImages } from "./uploadRecipeImages"
+import { createStore } from "solid-js"
+import type { IngredientDTO, RecipeDTO } from "./recipeTypes"
+import { createRecipeImageStore } from "./recipeImageStore"
+import { createRecipeSave } from "./recipeSave"
 
-export type RecipeSaveProblem =
-  | { kind: "validation"; errors: string[] }
-  | { kind: "failure"; status: number; detail?: string }
-
-type RecipeSaveOutcome = { kind: "saved" } | RecipeSaveProblem
-
-export interface RecipeDTO {
-  id: string,
-  userId: string,
-  userName: string,
-  language: string,
-  title: string,
-  description: string,
-  likes: number,
-  timesMade: number,
-  portions: number,
-  difficulty: number,
-  cookTime: string,
-  sideNote: string,
-  createdDate: Date,
-
-  tags?: RecipeTag[],
-  tagIds?: string[],
-  images: Record<string, ImageDTO>,
-  ingredients: Record<string, IngredientDTO>,
-  instructions: Record<string, InstructionDTO>,
-
-  ingredientsOrder: Array<string>,
-  instructionsOrder: Array<string>,
-  heroImagesOrder: Array<string>,
-
-  isPrivate: boolean,
-  likedByViewer: boolean,
-  version: number
-}
-
-export interface IngredientDTO {
-  id: string,
-  name: string,
-  amount: number
-  unit?: string
-}
-export interface InstructionDTO {
-  id: string,
-  text: string,
-  images: Array<string>
-}
-
-export interface ImageDTO {
-  id: string,
-  url?: string,
-  fileBlob?: Blob,
-  previewURL?: string
-}
 /**
  * Creates an editable recipe store.
  *
@@ -66,99 +11,24 @@ export interface ImageDTO {
  */
 export function createRecipeStore(initialRecipe: RecipeDTO) {
   const [recipe, setRecipe] = createStore(initialRecipe)
-  const [savedContent, setSavedContent] = createSignal(JSON.stringify(getRecipeSaveContent(initialRecipe)))
-  const editContent = createMemo(() => JSON.stringify(getRecipeSaveContent(recipe)))
-
-  const changed = () => editContent() !== savedContent()
-  const [saving, setSaving] = createSignal(false)
-  const previewUrls = new Set<string>()
-  let inFlight = false
-
-  onCleanup(() => {
-    for (const url of previewUrls) URL.revokeObjectURL(url)
-    previewUrls.clear()
+  const { addImage, removeImage, deleteImage } = createRecipeImageStore()
+  const { changed, saving, save } = createRecipeSave(recipe, initialRecipe, version => {
+    setRecipe(draft => { draft.version = version })
   })
-
-  function createPreview(file: Blob) {
-    const url = URL.createObjectURL(file)
-    previewUrls.add(url)
-    return url
-  }
-
-  function releasePreview(url?: string) {
-    if (url && previewUrls.delete(url)) URL.revokeObjectURL(url)
-  }
-
-  async function save(): Promise<RecipeSaveOutcome | undefined> {
-    if (inFlight || !changed()) return
-
-    const snapshot = editContent()
-    const content = JSON.parse(snapshot) as RecipeSaveContent
-    const errors = validateRecipeSaveContent(content)
-    if (errors.length) {
-      return { kind: "validation", errors }
-    }
-
-    const id = recipe.id
-    const version = recipe.version
-    const savedImageIds = new Set((JSON.parse(savedContent()) as RecipeSaveContent).imageIds)
-    const newImages = content.imageIds
-      .filter(imageId => !savedImageIds.has(imageId))
-      .map(imageId => ({ imageId, file: recipe.images[imageId]?.fileBlob }))
-
-    inFlight = true
-    setSaving(true)
-
-    try {
-      const uploadProblem = await uploadRecipeImages(id, content.imageIds, newImages)
-      if (uploadProblem) return uploadProblem
-
-      const saved = version === 0
-        ? await postRecipe(id, content)
-        : await putRecipe(id, content, version)
-      if (!saved.ok) {
-        return { kind: "failure", status: saved.status, detail: saved.detail }
-      }
-      if (!Number.isSafeInteger(saved.value.version)) throw new Error("Missing recipe version.")
-
-      setRecipe(draft => { draft.version = saved.value.version })
-      setSavedContent(snapshot)
-      return { kind: "saved" }
-    } catch {
-      return { kind: "failure", status: 500 }
-    } finally {
-      inFlight = false
-      setSaving(false)
-    }
-  }
 
   const setTitle = (title: string) => setRecipe(draft => { draft.title = title })
   const setIsPrivate = (isPrivate: boolean) => setRecipe(draft => { draft.isPrivate = isPrivate })
   const setDescription = (description: string) => setRecipe(draft => { draft.description = description })
-  const setLikes = (likes: number) => setRecipe(draft => { draft.likes = likes })
+  const setLikedByViewer = (liked: boolean) => setRecipe(draft => {
+    if (draft.likedByViewer === liked) return
+    draft.likedByViewer = liked
+    draft.likes += liked ? 1 : -1
+  })
   const setTimesMade = (made: number) => setRecipe(draft => { draft.timesMade = made })
   const setPortions = (portions: number) => setRecipe(draft => { draft.portions = portions })
   const setDifficulty = (difficulty: number) => setRecipe(draft => { draft.difficulty = difficulty })
   const setCookTime = (cookTime: string) => setRecipe(draft => { draft.cookTime = cookTime })
   const setSideNote = (sideNote: string) => setRecipe(draft => { draft.sideNote = sideNote })
-
-  function addImage(draft: RecipeDTO, order: string[], file: Blob) {
-    const id = crypto.randomUUID()
-    draft.images[id] = { id, fileBlob: file, previewURL: createPreview(file) }
-    order.push(id)
-  }
-
-  function deleteImage(draft: RecipeDTO, imageId: string) {
-    releasePreview(draft.images[imageId]?.previewURL)
-    delete draft.images[imageId]
-  }
-
-  function removeImage(draft: RecipeDTO, order: string[], imageId: string) {
-    const index = order.indexOf(imageId)
-    if (index === -1) return
-    order.splice(index, 1)
-    deleteImage(draft, imageId)
-  }
 
   /**
    * Adds a hero image with a local preview.
@@ -263,8 +133,8 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
   const removeInstruction = (instructionId: string) => {
     setRecipe(draft => {
       const instruction = draft.instructions[instructionId]
-      for (const imageId of instruction?.images ?? []) deleteImage(draft, imageId)
       delete draft.instructions[instructionId]
+      for (const imageId of instruction?.images ?? []) deleteImage(draft, imageId)
       const index = draft.instructionsOrder.indexOf(instructionId)
       if (index !== -1) draft.instructionsOrder.splice(index, 1)
     })
@@ -281,7 +151,7 @@ export function createRecipeStore(initialRecipe: RecipeDTO) {
     addHeroImage,
     removeHeroImage,
     setDescription,
-    setLikes,
+    setLikedByViewer,
     setTimesMade,
     setPortions,
     setDifficulty,

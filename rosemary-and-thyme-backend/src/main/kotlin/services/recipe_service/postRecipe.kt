@@ -11,7 +11,6 @@ import rosemary_and_thyme.models.responses.PostRecipeResponse
 import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
 import rosemary_and_thyme.services.Service
-import rosemary_and_thyme.services.requireLanguage
 import rosemary_and_thyme.services.s3_service.verifyUploadedRecipeImages
 import java.util.UUID
 
@@ -20,11 +19,7 @@ suspend fun RecipeService.postRecipe(
     userPrincipal: UserPrincipal,
 ): PostRecipeResponse {
 
-    requireLanguage(request.language)
-    val errorMessages = validateRecipe(request)
-    if (errorMessages.isNotEmpty()) {
-        throw BadRecipeFormat(message = errorMessages.joinToString(separator = "\n"))
-    }
+    requireValidRecipe(request)
 
     val recipeId = runCatching { UUID.fromString(request.id) }.getOrNull()
     if (recipeId == null || !recipeId.toString().equals(request.id, ignoreCase = true)) {
@@ -38,7 +33,7 @@ suspend fun RecipeService.postRecipe(
         Service.dsl.requireActiveRecipeImageIds(userPrincipal.id, recipeId, request.imageIds)
     }
     Service.s3Service.verifyUploadedRecipeImages(recipeId, userPrincipal.id, request.imageIds)
-    val contentJson = recipeJson(request)
+    val fields = editableRecipeFields(request)
 
     return withContext(Dispatchers.IO) {
         Service.dsl.transactionResult { configuration ->
@@ -46,17 +41,9 @@ suspend fun RecipeService.postRecipe(
             tx.lockRecipeUploads(recipeId)
             val version = tx.insertInto(RECIPES)
                 .set(RECIPES.ID, recipeId)
-                .set(RECIPES.IS_PRIVATE, request.isPrivate)
-                .set(RECIPES.LANGUAGE, request.language)
-                .set(RECIPES.TITLE, request.title)
-                .set(RECIPES.DESCRIPTION, request.description)
-                .set(RECIPES.SIDE_NOTES, request.sideNote)
-                .set(RECIPES.DIFFICULTY, request.difficulty)
-                .set(RECIPES.PORTIONS, request.portions)
-                .set(RECIPES.COOK_TIME, request.cookTime)
                 .set(RECIPES.USER_ID, userPrincipal.id)
                 .set(RECIPES.USER_NAME, userPrincipal.username)
-                .set(RECIPES.CONTENT, contentJson)
+                .set(fields)
                 .onConflict(RECIPES.ID).doNothing()
                 .returning(RECIPES.VERSION)
                 .fetchOne(RECIPES.VERSION)

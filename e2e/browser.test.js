@@ -177,7 +177,7 @@ test("image upload failure, progress, retry and rendered cover", async t => {
   await picker.setInputFiles({ name: "broken.jpg", mimeType: "image/jpeg", buffer: Buffer.from("invalid") })
   await save(page)
   await page.getByText(/readable image file/).first().waitFor()
-  await button(page, "Remove image 1").press("Enter")
+  await button(page, "Remove image 1").click()
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64")
   await picker.setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: png })
   await button(page, "Remove image 1").waitFor()

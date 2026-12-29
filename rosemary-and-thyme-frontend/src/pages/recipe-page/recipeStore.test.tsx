@@ -1,7 +1,8 @@
 import { createRoot, flush } from "solid-js"
 import { afterEach, expect, test, vi } from "vitest"
 import { postRecipe, putRecipe } from "./saveRecipe"
-import { createRecipeStore, type RecipeDTO } from "./recipeStore"
+import { createRecipeStore } from "./recipeStore"
+import type { RecipeDTO } from "./recipeTypes"
 
 function recipe(): RecipeDTO {
   return {
@@ -98,6 +99,63 @@ test("retries a failed creation with the same ID and uses PUT after creation", a
     vi.mocked(putRecipe).mockResolvedValueOnce({ ok: true, value: { version: 2 } })
     await store.save()
     expect(putRecipe).toHaveBeenCalledWith(id, expect.objectContaining({ title: "Updated soup" }), 1)
+  } finally {
+    dispose()
+  }
+})
+
+test("keeps a shared image until the last instruction stops using it", () => {
+  const initial = recipe()
+  initial.images.photo = { id: "photo" }
+  initial.instructionsOrder = ["a", "b"]
+  for (const id of initial.instructionsOrder) {
+    initial.instructions[id] = { id, text: "", images: ["photo"] }
+  }
+  const { store, dispose } = createRoot(dispose => ({ store: createRecipeStore(initial), dispose }))
+  try {
+    store.removeInstruction("a")
+    flush()
+    expect(store.recipe.images.photo.id).toBe("photo")
+    store.removeInstructionImage("b", "photo")
+    flush()
+    expect(store.recipe.images.photo).toBeUndefined()
+  } finally {
+    dispose()
+  }
+})
+
+test("liking and unliking update the viewer and count without editing the recipe", () => {
+  const { store, dispose } = createRoot(dispose => ({ store: createRecipeStore(recipe()), dispose }))
+  try {
+    for (const liked of [true, false]) {
+      store.setLikedByViewer(liked)
+      flush()
+      expect(store.recipe.likedByViewer).toBe(liked)
+      expect(store.recipe.likes).toBe(Number(liked))
+      expect(store.changed()).toBe(false)
+    }
+  } finally {
+    dispose()
+  }
+})
+
+test("edits made during a save remain pending for the next version", async () => {
+  const { store, dispose } = createRoot(dispose => ({ store: createRecipeStore(recipe()), dispose }))
+  try {
+    vi.mocked(putRecipe)
+      .mockResolvedValueOnce({ ok: true, value: { version: 2 } })
+      .mockResolvedValueOnce({ ok: true, value: { version: 3 } })
+    store.setTitle("First edit")
+    flush()
+    const saving = store.save()
+    store.setTitle("Second edit")
+    flush()
+    expect(await saving).toEqual({ kind: "saved" })
+    expect(putRecipe).toHaveBeenLastCalledWith("recipe", expect.objectContaining({ title: "First edit" }), 1)
+    expect(store.changed()).toBe(true)
+    expect(await store.save()).toEqual({ kind: "saved" })
+    expect(putRecipe).toHaveBeenLastCalledWith("recipe", expect.objectContaining({ title: "Second edit" }), 2)
+    expect(store.changed()).toBe(false)
   } finally {
     dispose()
   }

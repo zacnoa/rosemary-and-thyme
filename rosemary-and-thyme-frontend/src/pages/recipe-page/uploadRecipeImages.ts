@@ -1,4 +1,4 @@
-import type { RecipeSaveProblem } from "./recipeStore"
+import type { RecipeSaveProblem } from "./recipeTypes"
 import { requestRecipeImageUploads } from "./saveRecipe"
 
 const maxImageBytes = 10 * 1024 * 1024

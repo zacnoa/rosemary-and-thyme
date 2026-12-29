@@ -1,16 +1,14 @@
 import { Show, useContext } from "solid-js"
 import { RecipeTagPickerFields } from "../shared/recipeTagPicker"
 import { RecipeContext } from "./recipeContext"
+import { RecipeStats } from "./recipeHeader/recipeStats"
+import { RecipeIngredientsEdit } from "./recipeInformation/recipeIngredients"
 import RecipeHeaderLayout, {
   RecipeDate,
   RecipeDescriptionEdit,
-  RecipeStats,
   RecipeTitleEdit,
 } from "./recipeHeader/recipeHeader"
-import RecipeInformationLayout, {
-  RecipeInformationEdit,
-  RecipeIngredientsEdit,
-} from "./recipeInformation/recipeInformation"
+import RecipeInformationLayout, { RecipeInformationEdit } from "./recipeInformation/recipeInformation"
 import RecipeImagesLayout, { RecipeImageAddButton, RecipeImagesEdit } from "./recipeImages/recipeImages"
 import RecipeInstructionsLayout, { RecipeInstructionsEdit } from "./recipeInstructions/recipeInstructions"
 import RecipeSideNotesLayout, { RecipeSideNotesEdit } from "./recipeSideNotes/recipeSideNotes"

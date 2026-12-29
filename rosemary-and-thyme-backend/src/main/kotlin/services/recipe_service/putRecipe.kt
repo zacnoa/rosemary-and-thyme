@@ -12,7 +12,6 @@ import rosemary_and_thyme.models.requests.PutRecipeRequest
 import rosemary_and_thyme.models.user.UserPrincipal
 import rosemary_and_thyme.services.RecipeService
 import rosemary_and_thyme.services.Service
-import rosemary_and_thyme.services.requireLanguage
 import rosemary_and_thyme.services.s3_service.verifyUploadedRecipeImages
 import java.util.UUID
 
@@ -35,11 +34,7 @@ suspend fun RecipeService.putRecipe(
     userPrincipal: UserPrincipal,
     recipeId: UUID
 ): Long {
-    requireLanguage(request.language)
-    val errorMessages = validateRecipe(request)
-    if (errorMessages.isNotEmpty()) {
-        throw BadRecipeFormat(message = errorMessages.joinToString(separator = "\n"))
-    }
+    requireValidRecipe(request)
 
     val tagIds = request.tagIds?.let(::parseRecipeTagIds)
 
@@ -65,21 +60,13 @@ suspend fun RecipeService.putRecipe(
         imageIds = request.imageIds
     )
 
-    val contentJson = recipeJson(request)
+    val fields = editableRecipeFields(request)
 
     return withContext(Dispatchers.IO) {
         Service.dsl.transactionResult { configuration ->
             val tx = DSL.using(configuration)
             val newVersion = tx.update(RECIPES)
-                .set(RECIPES.LANGUAGE, request.language)
-                .set(RECIPES.TITLE, request.title)
-                .set(RECIPES.DESCRIPTION, request.description)
-                .set(RECIPES.SIDE_NOTES, request.sideNote)
-                .set(RECIPES.DIFFICULTY, request.difficulty)
-                .set(RECIPES.PORTIONS, request.portions)
-                .set(RECIPES.COOK_TIME, request.cookTime)
-                .set(RECIPES.IS_PRIVATE, request.isPrivate)
-                .set(RECIPES.CONTENT, contentJson)
+                .set(fields)
                 .set(RECIPES.VERSION, RECIPES.VERSION.plus(1L))
                 .where(RECIPES.ID.eq(recipeId))
                 .and(RECIPES.USER_ID.eq(userPrincipal.id))

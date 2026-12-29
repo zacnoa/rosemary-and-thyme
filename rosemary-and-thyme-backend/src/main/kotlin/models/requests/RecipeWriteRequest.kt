@@ -4,6 +4,7 @@ import rosemary_and_thyme.models.responses.IngredientDTO
 import rosemary_and_thyme.models.responses.InstructionDTO
 
 interface RecipeWriteRequest {
+    val isPrivate: Boolean
     val language: String
     val title: String
     val description: String

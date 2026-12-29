@@ -70,8 +70,13 @@ components when they make the code easier to read or reuse.
   and images by stable ID, and render their order lists with `<For>` and keyed
   lookups. Give gallery photos and instruction photos distinct IDs. Keep image
   references and local preview URLs in sync when removing items. See
-  [recipeStore.ts](src/pages/recipe-page/recipeStore.ts) and
+  [recipeStore.ts](src/pages/recipe-page/recipeStore.ts),
+  [recipeImageStore.ts](src/pages/recipe-page/recipeImageStore.ts) and
   [recipeInstructions.tsx](src/pages/recipe-page/recipeInstructions/recipeInstructions.tsx).
+
+- Keep the saved snapshot in [recipeSave.ts](src/pages/recipe-page/recipeSave.ts).
+  A successful save records the submitted content and the returned version.
+  Edits made while the request is pending must remain unsaved.
 
 ## Calls to the Kotlin API
 

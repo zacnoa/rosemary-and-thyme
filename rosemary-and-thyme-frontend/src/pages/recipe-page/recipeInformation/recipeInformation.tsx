@@ -1,21 +1,9 @@
-import IngredientAutocomplete from "../../shared/ingredientAutocomplete"
 import LanguagePicker from "../../shared/languagePicker"
-import { accentButtonDecoration } from "../../shared/styles/buttonStyles"
-import Button from "../../shared/button"
-import PlusIcon from "../../../icons/PlusIcon"
 import type { JSX } from "@solidjs/web"
-import { For, Show } from "solid-js"
-import { maxIngredientUnitLength } from "../recipeSaveContent"
-import type { IngredientDTO } from "../recipeStore"
-import { addItemButtonDecoration, editInputLayout, recipeBodyText, deleteButtonDecoration, sectionTitleText } from "../styles/recipeStyles"
+import { For } from "solid-js"
+import { editInputLayout, recipeBodyText, sectionTitleText, recipeListLayout, recipeListText } from "../styles/recipeStyles"
 
-const listLayout = "space-y-4 px-2 py-3"
-const listText = "wrap-break-word"
 const editRowLayout = "flex items-start gap-x-2"
-const scaledAmountFormat = new Intl.NumberFormat("en", {
-  maximumSignificantDigits: 12,
-  useGrouping: false,
-})
 
 /**
  * Arranges the ingredients and recipe details with an optional custom ingredients heading.
@@ -52,81 +40,6 @@ export default function RecipeInformationLayout(props: {
 }
 
 /**
- * Lets the viewer adjust the serving count, with a minimum of one portion.
- *
- * @param {object} props - Component props.
- * @param {number} props.portions - Currently selected number of portions.
- * @param {(portions: number) => void} props.setPortions - Receives the next portion count.
- */
-export function RecipePortionSelector(props: {
-  portions: number
-  setPortions: (portions: number) => void
-}) {
-  const portionButtonStateLayout = "disabled:cursor-default disabled:opacity-50"
-
-  return (
-    <div role="group" aria-label="Portions" class={["flex items-center gap-x-2", recipeBodyText]}>
-      <Button
-        square
-        decoration={accentButtonDecoration}
-        class={portionButtonStateLayout}
-        aria-label="Decrease portions"
-        disabled={props.portions <= 1}
-        onClick={() => props.setPortions(props.portions - 1)}
-      >
-        −
-      </Button>
-      <output aria-label="Selected portions">{props.portions}</output>
-      <span aria-hidden="true">portions</span>
-      <Button
-        square
-        decoration={accentButtonDecoration}
-        class={portionButtonStateLayout}
-        aria-label="Increase portions"
-        onClick={() => props.setPortions(props.portions + 1)}
-      >
-        +
-      </Button>
-    </div>
-  )
-}
-
-/**
- * Renders ingredients in recipe order and scales quantities for the selected portion count.
- *
- * @param {object} props - Component props.
- * @param {Record<string, IngredientDTO>} props.ingredients - Ingredient records keyed by ID.
- * @param {string[]} props.ingredientsOrder - Ingredient IDs in display order.
- * @param {number} props.portionScale - Selected portions divided by the original portions.
- */
-export function RecipeIngredients(
-  props: {
-    ingredients: Record<string, IngredientDTO>
-    ingredientsOrder: string[]
-    portionScale: number
-  }
-) {
-  return (
-    <ul role="list" aria-label="Ingredients" class={[listLayout, listText, recipeBodyText]}>
-      <For each={props.ingredientsOrder}>
-        {id => (
-          <Show when={props.ingredients[id]}>
-            {ingredient => (
-              <li>
-                {props.portionScale === 1
-                  ? ingredient().amount
-                  : scaledAmountFormat.format(ingredient().amount * props.portionScale)}{" "}
-                {ingredient().unit ? `${ingredient().unit} ` : ""}{ingredient().name}
-              </li>
-            )}
-          </Show>
-        )}
-      </For>
-    </ul>
-  )
-}
-
-/**
  * Displays the recipe’s preparation time and difficulty.
  *
  * @param {object} props - Component props.
@@ -139,7 +52,7 @@ export function RecipeInformation(
   const rowLayout = "flex flex-wrap gap-x-2"
 
   return (
-    <dl class={[listLayout, listText, recipeBodyText]}>
+    <dl class={[recipeListLayout, recipeListText, recipeBodyText]}>
       <div class={rowLayout}>
         <dt>Preparation</dt>
         <dd>{props.cookTime}</dd>
@@ -149,99 +62,6 @@ export function RecipeInformation(
         <dd>{props.difficulty}/5</dd>
       </div>
     </dl>
-  )
-}
-
-/**
- * Edits the ordered ingredient list, including names, quantities, units, and add or remove actions.
- *
- * @param {object} props - Component props.
- * @param {Record<string, IngredientDTO>} props.ingredients - Ingredient records keyed by ID.
- * @param {string[]} props.ingredientsOrder - Ingredient IDs in edit order.
- * @param {(id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>) => void} props.editIngredient - Updates the supplied fields for the ingredient ID.
- * @param {() => void} props.addIngredient - Appends an ingredient.
- * @param {(ingredientId: string) => void} props.removeIngredient - Removes an ingredient by ID.
- */
-export function RecipeIngredientsEdit(props: {
-  language: string
-  ingredients: Record<string, IngredientDTO>
-  ingredientsOrder: string[]
-  editIngredient: (id: string, changes: Partial<Pick<IngredientDTO, "name" | "amount" | "unit">>) => void
-  addIngredient: () => void
-  removeIngredient: (ingredientId: string) => void
-}) {
-  const ingredientRowLayout = "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2"
-  const ingredientFieldsLayout = "grid min-w-0 grid-cols-2 gap-2"
-  const measurementLabelLayout = "min-w-0 text-sm"
-
-  return (
-    <>
-      <ul role="list" aria-label="Ingredients" class={[listLayout, recipeBodyText]}>
-        <For each={props.ingredientsOrder}>
-          {(id, index) => (
-            <Show when={props.ingredients[id]}>
-              {ingredient => (
-                <li class={ingredientRowLayout}>
-                  <div class={ingredientFieldsLayout}>
-                    <div class="col-span-2 min-w-0">
-                      <IngredientAutocomplete
-                        label={`Ingredient ${index() + 1} name`}
-                        language={props.language}
-                        class={editInputLayout}
-                        value={ingredient().name}
-                        onInput={name => props.editIngredient(id, { name })}
-                      />
-                    </div>
-                    <label class={measurementLabelLayout}>
-                      <span class="sr-only">Ingredient {index() + 1} </span>Amount
-                      <input
-                        class={editInputLayout}
-                        type="text"
-                        inputmode="decimal"
-                        defaultValue={String(ingredient().amount)}
-                        onInput={event => {
-                          const value = event.currentTarget.value.trim().replace(",", ".")
-                          const amount = Number(value)
-                          if (value !== "" && Number.isFinite(amount)) {
-                            props.editIngredient(id, { amount })
-                          }
-                        }}
-                        onBlur={event => { event.currentTarget.value = String(ingredient().amount) }}
-                      />
-                    </label>
-                    <label class={measurementLabelLayout}>
-                      <span class="sr-only">Ingredient {index() + 1} </span>Unit
-                      <input
-                        class={editInputLayout}
-                        type="text"
-                        maxlength={maxIngredientUnitLength}
-                        value={ingredient().unit ?? ""}
-                        onInput={event => props.editIngredient(id, { unit: event.currentTarget.value })}
-                        onBlur={event => props.editIngredient(id, { unit: event.currentTarget.value.trim() })}
-                      />
-                    </label>
-                  </div>
-                  <Button
-                    square
-                    decoration={deleteButtonDecoration}
-                    aria-label={`Remove ingredient ${index() + 1}`}
-                    onClick={() => props.removeIngredient(id)}
-                  >
-                    ×
-                  </Button>
-                </li>
-              )}
-            </Show>
-          )}
-        </For>
-      </ul>
-      <div class={["px-2 pb-3", recipeBodyText]}>
-        <Button decoration={addItemButtonDecoration} onClick={() => props.addIngredient()}>
-          <PlusIcon />
-          Add ingredient
-        </Button>
-      </div>
-    </>
   )
 }
 
@@ -267,7 +87,7 @@ export function RecipeInformationEdit(props: {
   setDifficulty: (difficulty: number) => void
 }) {
   return (
-    <div class={[listLayout, listText, recipeBodyText]}>
+    <div class={[recipeListLayout, recipeListText, recipeBodyText]}>
       <label class={editRowLayout}>
         <span class="min-w-0 basis-1/2 py-1">Language</span>
         <LanguagePicker

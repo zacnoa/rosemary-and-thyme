@@ -2,7 +2,7 @@ import Button from "../../shared/button"
 import AddImageIcon from "../../../icons/AddImageIcon"
 import type { JSX } from "@solidjs/web"
 import { For, Show } from "solid-js"
-import type { ImageDTO } from "../recipeStore"
+import type { ImageDTO } from "../recipeTypes"
 import { recipeBodyText, deleteButtonDecoration } from "../styles/recipeStyles"
 
 /**
@@ -129,7 +129,7 @@ export function RecipeImagesEdit(props: {
       {(id, index) => (
         <Show when={props.images[id]?.previewURL ?? props.images[id]?.url}>
           {src => (
-            <li class="relative">
+            <li class="relative min-h-16">
               <img class={imageLayout} src={src()} alt="" />
               <Button
                 square

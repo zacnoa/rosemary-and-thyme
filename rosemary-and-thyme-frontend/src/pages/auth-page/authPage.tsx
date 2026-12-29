@@ -1,13 +1,9 @@
-import { createSignal, flush, Match, Show, Switch, useContext } from "solid-js"
+import { Match, Show, Switch } from "solid-js"
 import Button from "../shared/button"
-import { NotificationContext } from "../shared/notification-context/notificationContext"
+import { createAuthFlow, type AuthOptions } from "./authFlow"
 import { AuthCredentialsForm, AuthNewPasswordForm, AuthResetRequestForm, AuthVerificationForm } from "./authForms"
 import styles from "./authPage.module.css"
 import { authSecondaryButtonDecoration } from "./styles/authFormStyles"
-import { submitAuth, type AuthRequest } from "./submitAuth"
-
-type AuthOperation = "submit" | "resend" | "google"
-type AuthMode = "login" | "register" | "verify" | "forgot"
 
 const authHeadings = {
   login: "Sign in",
@@ -23,84 +19,13 @@ const authHeadings = {
  * @param props.initialMode - Opens registration for the cookbook sign-up link.
  * @param props.resetToken - Token supplied by the reset route. An empty string shows a missing-token message.
  */
-export default function AuthPage(props: { resetToken?: string; initialMode?: "register" }) {
-  const { notify, dismiss } = useContext(NotificationContext)
-  const [mode, setMode] = createSignal<AuthMode>(() => props.initialMode ?? "login")
-  const screen = () => props.resetToken === undefined ? mode() : "reset"
-  const [email, setEmail] = createSignal("")
-  const [pending, setPending] = createSignal<AuthOperation>()
-  const [error, setError] = createSignal("")
-  const [status, setStatus] = createSignal("")
+export default function AuthPage(props: AuthOptions) {
   let heading!: HTMLHeadingElement
-  let committing = false
-
+  const {
+    mode, screen, email, setEmail, pending, error, setError, status,
+    changeMode, send, submitCode, resendCode, submitNewPassword,
+  } = createAuthFlow(props, () => heading.focus())
   const linkStyle = "inline-flex min-h-11 items-center rounded-sm text-lg font-semibold text-light-orange underline decoration-light-orange/60 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-4 md:text-xl"
-
-  function changeMode(next: AuthMode) {
-    setMode(next)
-    setError("")
-    dismiss()
-    setStatus("")
-    flush()
-    heading.focus()
-  }
-
-  async function send(request: AuthRequest, operation: AuthOperation = "submit") {
-    if (committing) return
-    committing = true
-    setPending(operation)
-    setError("")
-    dismiss()
-    setStatus("")
-
-    try {
-      const result = await submitAuth(request)
-      switch (result.kind) {
-        case "error":
-          notify({ message: result.message, severity: "error" })
-          break
-        case "signed-in":
-          window.location.assign("/recipes")
-          break
-        case "password-reset":
-          window.location.replace("/auth")
-          break
-        case "google-redirect":
-          window.location.assign(result.url)
-          break
-        case "verification":
-          if (request.kind !== "register" && request.kind !== "login") break
-          setEmail(request.email)
-          changeMode("verify")
-          if (result.emailSent === false) notify({ message: "We couldn’t send your code. Request a new one below.", severity: "error" })
-          break
-        case "resent":
-          setStatus("Check your inbox and use the latest code.")
-          break
-        case "reset-requested":
-          setStatus("If an account exists for that email address, we’ll send a reset link.")
-          break
-      }
-    } catch {
-      notify({ message: "We couldn’t complete that request. Try again in a moment.", severity: "error" })
-    } finally {
-      committing = false
-      setPending(undefined)
-    }
-  }
-
-  function submitCode(code: string) {
-    void send({ kind: "verify-email", email: email(), code })
-  }
-
-  function resendCode() {
-    void send({ kind: "verify-email/resend", email: email() }, "resend")
-  }
-
-  function submitNewPassword(newPassword: string) {
-    const token = props.resetToken
-    if (token) void send({ kind: "password-reset/confirm", token, newPassword })
-  }
 
   return (
     <main class="min-h-dvh bg-background md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

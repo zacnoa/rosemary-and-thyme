@@ -94,7 +94,8 @@
 - Keep recipe items in maps keyed by ID and preserve display order with separate
   ID lists. Use `RecipeContentDTO` and `serializeRecipeContent` or
   `deserializeRecipeContent` for the JSONB content column. Use `validateRecipe`
-  for create and replace so both enforce the same map keys, order lists, and image
+  for create and replace through [recipeWrite.kt](src/main/kotlin/services/recipe_service/recipeWrite.kt).
+  Keep editable column mapping there so both operations enforce the same map keys, order lists, and image
   references. Give gallery photos and instruction photos distinct IDs. Stored content
   and write requests carry `imageIds`. The detail response exposes `images`, a map
   from those IDs to temporary URLs issued after checking the viewer's access. See
@@ -104,7 +105,8 @@
 - For recipe search, keep the same ordering and tie-breaker in the query and its
   cursor condition. Fetch `limit + 1` rows to detect another page, then return a
   JSON array and put the optional position in `X-Next-Cursor`. See
-  [searchRecipes.kt](src/main/kotlin/services/recipe_service/searchRecipes.kt).
+  [searchRecipes.kt](src/main/kotlin/services/recipe_service/searchRecipes.kt) and
+  [recipeFeedCursor.kt](src/main/kotlin/services/recipe_service/recipeFeedCursor.kt).
 
 ## Tests
 

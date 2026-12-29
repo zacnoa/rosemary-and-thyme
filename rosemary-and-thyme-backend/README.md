@@ -1,35 +1,52 @@
-# backend
+# Rosemary & Thyme API
 
-Follow [STYLES.md](STYLES.md) for backend code conventions.
+Ktor serves the HTTP API on port 8080. [Routing](src/main/kotlin/modules/Routing.kt)
+registers public and authenticated endpoints. Domain services use jOOQ to read and
+write PostgreSQL. [Architecture and routes](../diagram.md) covers the request paths.
+Follow [STYLES.md](STYLES.md) when changing the API.
 
-This project was created using the [Ktor Project Generator](https://start.ktor.io).
+## Configuration
 
-Here are some useful links to get you started:
- * [Ktor Documentation](https://ktor.io/docs/home.html)
- * [Ktor GitHub page](https://github.com/ktorio/ktor)
- * [Ktor Slack chat](https://app.slack.com/client/T09229ZC6/C0A974TJ9). [Request an invite](https://surveys.jetbrains.com/s3/kotlin-slack-sign-up).
+Export these variables in the process running Gradle or the installed server.
+[application.yaml](src/main/resources/application.yaml) defines the runtime mappings.
+Keep credentials outside the repository.
 
+| Variables | Development values or purpose |
+| --- | --- |
+| `FRONTEND_URL` | `http://localhost:3000` for redirects and links |
+| `DB_URL` | Defaults to `jdbc:postgresql://localhost:5432/rosemary_and_thyme` |
+| `DB_USER`, `DB_PASSWORD` | Default to `user` and `password` for local Compose |
+| `RESEND_API_KEY`, `RESEND_FROM` | Resend credentials and sender address |
+| `CLIENT_ID`, `CLIENT_SECRET` | Google OAuth client for sign-in and linking |
+| `S3_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET` | Cloudflare R2 account, credentials and development bucket |
+| `PRIVATE_KEY` | Base64-encoded PKCS#8 RSA private key without PEM headers or line breaks |
+| `RECIPE_MEDIA_WORKER_URL` | Worker origin for image reads. Set explicitly for development |
 
-## Features
-Here's a list of features included in this project:
-
-| Name | Description |
-|------|-------------|
-| Recipe search | Fuzzy title search with cursor pagination and signed image URLs |
+The Worker needs the corresponding public key as SPKI PEM in `JWT_PUBLIC_KEY`.
+Register `http://localhost:8080/oidc/google/callback` for local Google sign-in.
+For a run with local email, OIDC and storage substitutes, use the [E2E runner](../e2e/README.md).
 
 ## Database setup
 
-Initialize PostgreSQL with `db/schema.sql` followed by [the starter ingredient catalog](db/ingredients/README.md) in `db/ingredients/catalog.sql`. The local Docker setup then loads `docker/seed.sql`. The development Compose service stores PostgreSQL data in a temporary filesystem that is recreated with the container. Regenerate jOOQ bindings with `./gradlew jooqCodegen` against the initialized database.
+Initialize PostgreSQL with `db/schema.sql` followed by [the starter ingredient catalog](db/ingredients/README.md) in `db/ingredients/catalog.sql`. The local Docker setup then loads `docker/seed.sql`.
+
+**The development Compose service deliberately uses `tmpfs` for repeatable tests.**
+Restarting the PostgreSQL container discards local changes and reruns the three
+initialization scripts in order. This lets you test schema and seed changes
+from a clean starting point without manually deleting a volume.
+
+Regenerate jOOQ bindings with `./gradlew jooqCodegen` against the initialized database.
 
 ## Database calls and coroutines
 
 The backend uses blocking jOOQ/JDBC calls through a HikariCP connection pool. Suspend service functions run their database work in `withContext(Dispatchers.IO)`, so a waiting JDBC call does not occupy a request-processing thread. A database transaction stays inside one IO block. Operations that also call R2 keep those suspend calls outside the JDBC block.
 
-Synchronous database helpers such as `createSession` and `requestEmailVerification` run inside their caller's IO-backed transaction; the OIDC callback moves its standalone `createSession` call to IO. The scheduled account cleanup already runs on IO. Switching dispatchers does not make JDBC non-blocking or increase the connection pool's capacity: database concurrency is still limited by the HikariCP pool and PostgreSQL.
+The OIDC callback runs `createSession` on the IO dispatcher. Connection pool
+size and PostgreSQL capacity still limit concurrent database work.
 
 ## Recipe search
 
-`GET /recipe/search?q=lasagna&limit=20` returns a JSON array of `RecipeFeedItem` objects. It matches published recipe titles using PostgreSQL's `pg_trgm` word-similarity operator `<%`. The default sort is like count, then recipe ID, both descending.
+`GET /recipe/search?q=lasagna&limit=20` returns a JSON array of `RecipeFeedItem` objects. It matches visible recipe titles using PostgreSQL's `pg_trgm` word-similarity operator `<%`. The default sort is like count, then recipe ID, both descending.
 
 | Query parameter | Rules |
 |-----------------|-------|
@@ -38,6 +55,8 @@ Synchronous database helpers such as `createSession` and `requestEmailVerificati
 | `ownOnly` | Optional. Accepts `true` or `false` and defaults to `false`. With `true`, search only recipes owned by the authenticated viewer. |
 | `likedOnly` | Optional. Accepts `true` or `false` and defaults to `false`. With `true`, returns only recipes liked by the authenticated viewer. Guests receive `401 Unauthorized`. |
 | `sort` | Optional. Supports `most-liked` (default), `most-made`, and `most-recent`. |
+| `language` | Optional supported code from `GET /languages`. |
+| `tag` | Repeat up to 50 tag UUIDs. See [recipe tags](#recipe-tags). |
 | `difficulty` | Optional. Exact difficulty from 1 to 5. |
 | `ingredient`, `optionalIngredient` | Repeated full names with up to 100 characters each and a combined limit of 10. Optional matches rank ahead when both filters are supplied. With only optional ingredients, a match to any of them qualifies. |
 | `ingredientMatch` | Optional. Use `all` (default) or `any` for repeated `ingredient` values. |
@@ -45,7 +64,7 @@ Synchronous database helpers such as `createSession` and `requestEmailVerificati
 
 Guests see public recipes. A valid session also lets the viewer see their own private recipes. Invalid parameters return `400 Bad Request`.
 
-`GET /recipe/search?q=lasagna&ownOnly=true` returns the viewer's published public and private recipes that match the search term. It returns `401 Unauthorized` when the viewer has no valid session.
+`GET /recipe/search?q=lasagna&ownOnly=true` returns the viewer's public and private recipes that match the search term. It returns `401 Unauthorized` when the viewer has no valid session.
 
 The response includes `X-Next-Cursor` only when there is another page. The cursor is a Base64URL position, and the query uses the current like counts on each request. If those counts change between requests, recipes can move between pages.
 
@@ -73,6 +92,18 @@ Image IDs are the stable references used by `heroImagesOrder` and `instructions[
 
 Both search and detail URLs have the path `/recipe-images/{userId}/{recipeId}/{imageId}?token=…`. Each token expires after 15 minutes and contains `userId`, `recipeId`, and `imageId`. The Worker verifies the RS256 signature, issuer `rosemary_and_thyme`, audience `rosemary_and_thyme_worker`, expiration, and exact match of all three claims to the path before reading the image. The detail endpoint checks recipe visibility before issuing URLs. A private recipe is visible only to its authenticated owner; other viewers receive `404 Not Found`. The detail endpoint no longer issues a media cookie. Exclude the `token` query parameter from request logs.
 
+### Ingredient suggestions and indexing
+
+`GET /recipe/ingredients?q=raj&language=hr&limit=5` returns up to five JSON objects with a `name`.
+Supply 3–100 characters and a supported language. Four or more characters enable fuzzy suggestions.
+Exact names and prefixes rank first. Free-text searches keep the original normalized term and
+can include one nearest alternative for an unknown name.
+
+Public writes extend the language catalog only for unmatched terms that pass the [seed and name checks](db/ingredients/README.md#automatic-additions). Private recipes use the
+same index without publishing names. The scheduler calls `public.refresh_recipe_ingredients()`
+on startup and every 24 hours. It only updates changed vectors and leaves recipe versions unchanged.
+Run `src/test/sql/ingredients.sql` against a freshly seeded test database to check this workflow.
+
 ## Content languages
 
 `GET /languages` returns the supported language codes, English names and native names.
@@ -98,9 +129,28 @@ The response contains an upload grant for each image not already in R2. Each gra
 
 Each URL expires after ten minutes and signs the exact file size, which must be between one byte and 10 MiB. The `If-None-Match` condition rejects writes while an object already exists at that key. If the object is deleted before the URL expires, the URL can create it again. Configure the R2 bucket's CORS rule to allow `PUT`, `Content-Type`, and `If-None-Match` from the application's origin.
 
+## Recipe creation
+
 `POST /recipe` accepts the full recipe, a client-generated UUID in `id`, optional `isPrivate` (default false) and `tagIds` (default empty). Upload images using the same ID before submitting. The server verifies uploads and saves the recipe and tags atomically. Success returns `201 Created` with `{"recipeId":"…","version":1}`. An existing ID returns `409 Conflict`.
 
+A minimal [creation request](src/main/kotlin/models/requests/PostRecipeRequest.kt)
+for a signed-in user can look like this. Generate a fresh UUID for each new recipe.
+
+```json
+{
+  "id": "09f39791-7048-45b5-b8e8-292b18e5a301",
+  "language": "hr",
+  "title": "Juha od rajčice",
+  "cookTime": "30 min"
+}
+```
+
 ## Recipe updates
+
+A [replacement request](src/main/kotlin/models/requests/PutRecipeRequest.kt)
+requires `language`, `title`, `cookTime`, `isPrivate` and `version`. The ID goes
+in the URL. Send all content you want to keep. Omitted collections default
+to empty, except for derived order lists and the special handling of `tagIds`.
 
 `POST /recipe` and `PUT /recipe/{id}` require `cookTime` as a string of up to 20 characters, such as `"45m"` or `"2h 30m"`. Recipe detail and search results return the saved text as `cookTime`. Portions default to one and must be positive. The backend writes all six recipe content keys, including empty collections. Missing ingredient and instruction order lists default to the corresponding map keys.
 
@@ -112,15 +162,21 @@ A stale version returns `409 Conflict` with problem type `problem/recipe-version
 
 ## Recipe interactions and deletion
 
-Only public recipes can receive likes, and owners cannot like their own recipes. The made counter can be incremented for a public recipe or the authenticated owner's private recipe.
+Use `POST /recipe/{id}/like` to like, `DELETE /recipe/{id}/like` to unlike and `POST /recipe/{id}/made` to record a preparation. Only public recipes can receive likes, and owners cannot like their own recipes. The made counter can be incremented for a public recipe or the authenticated owner's private recipe.
 
 `DELETE /recipe/{id}` checks ownership and deletes the recipe. PostgreSQL queues image deletions in the same transaction when a recipe is updated, deleted, or removed by account deletion. The backend starts R2 cleanup after the upload URLs have expired and retries failures. Presigning tracks unsaved images as `PENDING` for 24 hours. Saving consumes these entries in the recipe transaction. Removed images have a 15-minute grace period. Cleanup marks expired uploads `REMOVED` before contacting R2 and records `DELETED` after successful deletion. Retired keys cannot be reused.
 
 `POST /user/delete` schedules account deletion after 30 days, and `DELETE /user/delete` cancels the request. Both return `200 OK` after the database update succeeds.
 
+## Account and sign-in
+
+`POST /auth/login` starts a session for a verified account. `GET /user/aboutme`
+returns the current user for a valid session. See [content languages](#content-languages)
+for the account preference.
+
 ## Google sign-in and linking
 
-Google sign-in looks up the verified Google subject. An existing account with the same email can link Google by signing in first and submitting `POST /auth/google/link` from the signed-in browser. The linking callback checks that the Google email matches the account's verified email. Both flows use the same authorized redirect URI, `/oidc/google/callback` on the backend's public origin.
+`GET /auth/google` starts sign-in. The callback looks up the verified Google subject. An existing account with the same email can link Google by signing in first and submitting `POST /auth/google/link` from the signed-in browser. The linking callback checks that the Google email matches the account's verified email. Both flows use the same authorized redirect URI, `/oidc/google/callback` on the backend's public origin.
 
 ## Email verification
 
@@ -135,7 +191,7 @@ The six-digit code expires after five minutes. Confirmation consumes it and star
 
 ## Password reset
 
-Each new link replaces the previous link and expires after 30 minutes. Confirmation verifies the email, consumes both token types and revokes existing sessions. Sign in with the new password.
+`POST /auth/password-reset/confirm` accepts `token` and `newPassword`. Each new link replaces the previous link and expires after 30 minutes. Confirmation verifies the email, consumes both token types and revokes existing sessions. Sign in with the new password.
 
 `POST /auth/password-reset/request` returns `200 OK` with the same message for a missing account, a reset email accepted by the provider, or an email delivery failure. Invalid request bodies and invalid email input still receive their normal error responses. The authenticated `/user/password-reset/request` route retains its delivery error response.
 
@@ -143,30 +199,25 @@ Each new link replaces the previous link and expires after 30 minutes. Confirmat
 
 `POST /auth/logout` requires an active `user_session` cookie. It deletes the session represented by that cookie and returns `200 OK` with a confirmation message and a `Set-Cookie` header that clears the cookie. The user's other sessions remain active.
 
-## Building & Running
-To build or run the project, use one of the following tasks:
+## Background jobs
 
+[Cron.kt](src/main/kotlin/modules/Cron.kt) starts two loops when the server starts.
+One processes due account deletions and refreshes ingredient vectors, then waits
+one day. The other processes queued image deletions, then waits one minute.
+The [image lifecycle](../diagram.md#image-lifecycle) explains retries and grace periods.
 
-| Task | Description |
-|------|-------------|
-| `./gradlew test`    | Run the tests     |
-| `./gradlew build`   | Build the project |
-| `./gradlew run`     | Run the server    |
+## Build and test
 
-If the server starts successfully, you'll see the following output:
-```
-2024-12-04 14:32:45.584 [main] INFO  Application - Application started in 0.303 seconds.
-2024-12-04 14:32:45.682 [main] INFO  Application - Responding at http://0.0.0.0:8080
-```
+Start PostgreSQL using [Compose](../README.md#local-development) before generating
+bindings. Run these tasks from the backend directory.
 
-### Ingredient suggestions and indexing
+| Command | Purpose |
+| --- | --- |
+| `./gradlew jooqCodegen` | Generate Kotlin bindings on a clean checkout and after schema changes |
+| `./gradlew test` | Run backend tests |
+| `./gradlew build` | Build and test the application |
+| `./gradlew run` | Start the configured API |
 
-`GET /recipe/ingredients?q=raj&language=hr&limit=5` returns up to five JSON objects with a `name`.
-Supply 3–100 characters and a supported language. Four or more characters enable fuzzy suggestions.
-Exact names and prefixes rank first. Free-text searches keep the original normalized term and
-can include one nearest alternative for an unknown name.
-
-Public writes extend the language catalog only for unmatched terms that pass the [seed and name checks](db/ingredients/README.md#automatic-additions). Private recipes use the
-same index without publishing names. The scheduler calls `public.refresh_recipe_ingredients()`
-on startup and every 24 hours. It only updates changed vectors and leaves recipe versions unchanged.
-Run `src/test/sql/ingredients.sql` against a freshly seeded test database to check this workflow.
+Check `GET /` for the server greeting and `GET /languages` for database access.
+The [functional suite](../e2e/README.md) runs SQL checks, HTTP workflows,
+browser interactions and startup jobs against a disposable database.

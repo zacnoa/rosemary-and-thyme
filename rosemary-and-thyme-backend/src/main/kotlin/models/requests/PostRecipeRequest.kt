@@ -7,7 +7,7 @@ import rosemary_and_thyme.models.responses.InstructionDTO
 @Serializable
 data class PostRecipeRequest(
     val id: String,
-    val isPrivate: Boolean = false,
+    override val isPrivate: Boolean = false,
     val tagIds: Set<String> = emptySet(),
     override val language: String,
     override val title: String,

@@ -1,4 +1,4 @@
-import type { RecipeDTO } from "./recipeStore"
+import type { RecipeDTO } from "./recipeTypes"
 
 /** Builds the editable recipe payload used for change detection and saving. */
 export function getRecipeSaveContent(recipe: RecipeDTO) {
@@ -38,6 +38,30 @@ function isCompleteOrder(order: string[], keys: string[]) {
   return order.length === keys.length && ids.size === keys.length && keys.every(id => ids.has(id))
 }
 
+function hasInvalidIds(order: string[], entries: [string, { id: string }][]) {
+  return order.some(id => !isUuid(id)) || entries.some(([key, item]) => !isUuid(key) || !isUuid(item.id))
+}
+
+function validateImageReferences(
+  heroImagesOrder: string[],
+  imageIds: Set<string>,
+  instructionImages: Set<string>,
+  errors: string[],
+) {
+  if (new Set(heroImagesOrder).size !== heroImagesOrder.length) {
+    errors.push("Remove duplicate images from the recipe gallery.")
+  }
+  if (heroImagesOrder.some(id => !imageIds.has(id))) {
+    errors.push("The recipe gallery references an image that is missing.")
+  }
+  if ([...instructionImages].some(id => !imageIds.has(id))) {
+    errors.push("An instruction references an image that is missing.")
+  }
+  if (heroImagesOrder.some(id => instructionImages.has(id))) {
+    errors.push("An image cannot appear in both the gallery and an instruction.")
+  }
+}
+
 /** Mirrors Kotlin's validateRecipe rules and the numeric DTO bounds. */
 export function validateRecipeSaveContent(content: RecipeSaveContent) {
   const errors: string[] = []
@@ -52,10 +76,10 @@ export function validateRecipeSaveContent(content: RecipeSaveContent) {
   if ([...imageIds, ...content.heroImagesOrder, ...instructionImages].some(id => !isUuid(id))) {
     errors.push("Every recipe image must have a valid ID.")
   }
-  if ([...content.ingredientsOrder, ...ingredients.flatMap(([id, ingredient]) => [id, ingredient.id])].some(id => !isUuid(id))) {
+  if (hasInvalidIds(content.ingredientsOrder, ingredients)) {
     errors.push("Every ingredient must have a valid ID.")
   }
-  if ([...content.instructionsOrder, ...instructions.flatMap(([id, instruction]) => [id, instruction.id])].some(id => !isUuid(id))) {
+  if (hasInvalidIds(content.instructionsOrder, instructions)) {
     errors.push("Every instruction must have a valid ID.")
   }
   if (ingredients.some(([, ingredient]) => ingredient.name.length > 40)) {
@@ -81,18 +105,7 @@ export function validateRecipeSaveContent(content: RecipeSaveContent) {
   if (ingredients.some(([id, ingredient]) => id !== ingredient.id)) {
     errors.push("An ingredient ID does not match its stored entry.")
   }
-  if (new Set(content.heroImagesOrder).size !== content.heroImagesOrder.length) {
-    errors.push("Remove duplicate images from the recipe gallery.")
-  }
-  if (content.heroImagesOrder.some(id => !imageIds.has(id))) {
-    errors.push("The recipe gallery references an image that is missing.")
-  }
-  if ([...instructionImages].some(id => !imageIds.has(id))) {
-    errors.push("An instruction references an image that is missing.")
-  }
-  if (content.heroImagesOrder.some(id => instructionImages.has(id))) {
-    errors.push("An image cannot appear in both the gallery and an instruction.")
-  }
+  validateImageReferences(content.heroImagesOrder, imageIds, instructionImages, errors)
   if (!Number.isInteger(content.portions) || content.portions < 1 || content.portions > 32767) {
     errors.push("Enter a whole number of portions between 1 and 32,767.")
   }

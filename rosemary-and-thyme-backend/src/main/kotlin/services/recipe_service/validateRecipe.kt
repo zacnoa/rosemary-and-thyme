@@ -17,30 +17,7 @@ fun RecipeService.validateRecipe(request: RecipeWriteRequest): List<String> = wi
     if (imageIds.size > 20) {
         messages.add("Only 20 images are allowed per recipe")
     }
-    val allImageIds = buildSet {
-        addAll(imageIds)
-        addAll(heroImagesOrder)
-        addAll(instructionImageIds)
-    }
-    if (allImageIds.containsInvalidUuid()) {
-        messages.add("Every image id must be a valid UUID")
-    }
-    val allIngredientIds = buildSet {
-        addAll(ingredients.keys)
-        ingredients.values.mapTo(this) { ingredient -> ingredient.id }
-        addAll(ingredientsOrder)
-    }
-    if (allIngredientIds.containsInvalidUuid()) {
-        messages.add("Every ingredient id must be a valid UUID")
-    }
-    val allInstructionIds = buildSet {
-        addAll(instructions.keys)
-        instructions.values.mapTo(this) { instruction -> instruction.id }
-        addAll(instructionsOrder)
-    }
-    if (allInstructionIds.containsInvalidUuid()) {
-        messages.add("Every instruction id must be a valid UUID")
-    }
+    validateIds(messages, instructionImageIds)
     if (ingredients.values.any { it.name.length > 40 }) {
         messages.add("ingredient name should not be longer than 40 characters")
     }
@@ -66,6 +43,39 @@ fun RecipeService.validateRecipe(request: RecipeWriteRequest): List<String> = wi
         messages.add("The cook time should not be longer than 20 characters")
     }
 
+    validateOrder(messages)
+    validateImages(messages, instructionImageIds)
+    messages
+}
+
+private fun RecipeWriteRequest.validateIds(messages: MutableList<String>, instructionImageIds: Set<String>) {
+    val allImageIds = buildSet {
+        addAll(imageIds)
+        addAll(heroImagesOrder)
+        addAll(instructionImageIds)
+    }
+    if (allImageIds.containsInvalidUuid()) {
+        messages.add("Every image id must be a valid UUID")
+    }
+    val allIngredientIds = buildSet {
+        addAll(ingredients.keys)
+        ingredients.values.mapTo(this) { ingredient -> ingredient.id }
+        addAll(ingredientsOrder)
+    }
+    if (allIngredientIds.containsInvalidUuid()) {
+        messages.add("Every ingredient id must be a valid UUID")
+    }
+    val allInstructionIds = buildSet {
+        addAll(instructions.keys)
+        instructions.values.mapTo(this) { instruction -> instruction.id }
+        addAll(instructionsOrder)
+    }
+    if (allInstructionIds.containsInvalidUuid()) {
+        messages.add("Every instruction id must be a valid UUID")
+    }
+}
+
+private fun RecipeWriteRequest.validateOrder(messages: MutableList<String>) {
     val instructionIds = instructions.keys
     val instructionOrderIsValid =
         instructionsOrder.size == instructionIds.size &&
@@ -91,7 +101,9 @@ fun RecipeService.validateRecipe(request: RecipeWriteRequest): List<String> = wi
     if (ingredients.any { (id, ingredient) -> id != ingredient.id }) {
         messages.add("Every ingredient map key must match the ingredient id")
     }
+}
 
+private fun RecipeWriteRequest.validateImages(messages: MutableList<String>, instructionImageIds: Set<String>) {
     if (heroImagesOrder.size != heroImagesOrder.toSet().size) {
         messages.add("heroImagesOrder must not contain duplicate image ids")
     }
@@ -107,8 +119,6 @@ fun RecipeService.validateRecipe(request: RecipeWriteRequest): List<String> = wi
     if (heroImagesOrder.any { it in instructionImageIds }) {
         messages.add("An image cannot appear in both the recipe gallery and an instruction")
     }
-
-    messages
 }
 
 private fun Iterable<String>.containsInvalidUuid(): Boolean =

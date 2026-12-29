@@ -21,7 +21,8 @@ BROWSER=webkit npm test
 ```
 
 The runner creates a temporary database with a random password, loads the
-schema and demo data, generates jOOQ sources and builds both applications.
+schema and demo data, and runs the ingredient SQL checks in a transaction
+that rolls back. It then generates jOOQ sources and builds both applications.
 Keep loopback ports 4818–4822 and 55482 free. The runner stops its processes
 and removes the database and temporary TLS keys on exit.
 
@@ -53,8 +54,7 @@ the suite does not measure real scheduler intervals.
 
 - On HTTP loopback WebKit redirected authenticated editors to the sign-in flow.
   The WebKit run uses a temporary HTTPS origin with the original Secure cookie.
-- With a corrupt JPEG in the banner, Chromium reported that another section
-  intercepted clicks on the remove button. The recovery test uses Enter on the
-  button. Pointer removal of broken previews still needs a UI fix and a retest.
+- The image recovery test clicks the remove button on a corrupt JPEG preview
+  before uploading a valid cover.
 - The editor supports adding and removing rows. Reordering is covered by
   submitting explicit ingredient and instruction order through the API.

@@ -7,3 +7,5 @@ export const editFieldLayout = `${editControlLayout} field-sizing-content resize
 export const editInputLayout = `${editControlLayout} min-w-0`
 export const addItemButtonDecoration = "border-orange bg-orange/80 hover:bg-orange"
 export const deleteButtonDecoration = "border-foreground/50 bg-background hover:border-red hover:bg-[color-mix(in_oklab,var(--color-red)_12%,var(--color-background))]"
+export const recipeListLayout = "space-y-4 px-2 py-3"
+export const recipeListText = "wrap-break-word"

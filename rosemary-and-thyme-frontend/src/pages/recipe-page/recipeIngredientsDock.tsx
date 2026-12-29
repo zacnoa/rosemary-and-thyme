@@ -1,8 +1,8 @@
 import { Show } from "solid-js"
 import { DockModule } from "../shared/dock-context/dockContext"
 import DockIcon from "../shared/dock-context/dockIcon"
-import { RecipeIngredients } from "./recipeInformation/recipeInformation"
-import type { IngredientDTO } from "./recipeStore"
+import { RecipeIngredients } from "./recipeInformation/recipeIngredients"
+import type { IngredientDTO } from "./recipeTypes"
 
 /**
  * Registers the recipe's ingredient list in the dock using the viewer's selected portions.

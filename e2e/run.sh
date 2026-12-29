@@ -35,7 +35,7 @@ const db = new pg.Client({
 })
 await db.connect()
 try {
-  for (const file of ["db/schema.sql", "db/ingredients/catalog.sql", "docker/seed.sql"]) {
+  for (const file of ["db/schema.sql", "db/ingredients/catalog.sql", "docker/seed.sql", "src/test/sql/ingredients.sql"]) {
     await db.query(await readFile("../rosemary-and-thyme-backend/" + file, "utf8"))
   }
   // Model delivered credentials without contacting an external mail provider.
